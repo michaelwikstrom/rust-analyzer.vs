@@ -13,6 +13,12 @@ This document describes current behavior and architecture. Planned work lives in
   `src/RustAnalyzer/source.extension.cs`; `.github/scripts/Sync-VsixGeneratedMetadata.ps1` is the
   repository-owned fallback writer that copies the manifest's seven metadata values, including its
   already-stamped version, into the generated `Vsix` constants.
+  `.github/scripts/Sync-VsctGeneratedMetadata.ps1` is the sole command-constant writer: it regenerates
+  `VSCommandTable.cs` from local VSCT symbols before canonical MSBuild. It validates identifiers,
+  GUIDs, duplicate member names and numeric IDs, preserves VS-owned symbols, and writes only on change.
+  `-Check` is read-only and fails on drift; direct IDE builds use that check and require the canonical
+  build to regenerate. The IDE custom generator is disabled. Fork versions use the explicit validated
+  base `0.1.0` and build number, so repeated version stamping is idempotent.
 - **Acquired — never hand-edit:** packaged `rust-analyzer.exe` and `rust_analyzer.pdb`, plus
   `src/external/vs.17.11` host assemblies. Replace only from official assets after hash verification.
   Only `Initialize-RustNightly.ps1` writes manifests under `%LOCALAPPDATA%\ravsq\`.
@@ -45,6 +51,30 @@ Build and test tooling binds to a Visual Studio host explicitly rather than by a
 including prerelease installations. Candidates must match a caller-supplied major version that
 defaults to 17 and report a complete install. Resolution throws when no complete install of that
 major version is present, so a later completed Visual Studio major is never selected silently.
+
+## Fork identity and bundled templates
+
+Rust Tools for Visual Studio uses the `michaelwikstrom` publisher, a distinct VSIX ID, package/command
+GUIDs and image registration, and fork support/release URLs. The original extension's exact ID is
+checked before prerequisite evaluation and language/save activation. If enabled, startup stays blocked
+and offers to disable it; a restart is required. Options use a separate collection. A one-time migration
+copies only format/Clippy toggles and default Cargo fmt/Clippy arguments, preserving existing fork values.
+The upstream downloaded-server pointer is not migrated. The license and upstream attribution remain.
+
+The VSIX owns Console, Library and Workspace templates and their wizard. `New-ProjectTemplates.ps1`
+packages source templates under `obj`; VSSDK expands them into the VSIX template payload. The wizard
+assembly asset declares its full `AssemblyName`, read from the current intermediate assembly by the
+`GetWizardAssemblyIdentity` target. Packaged tests require it to match the template and compiled wizard.
+The wizard
+derives snake-case Cargo names, and Rust sources use UTF-8 BOM while other template text uses UTF-8.
+Projects resolve Cargo through `CARGO_HOME`, the standard user location, then `PATH`, and select the
+host's default platform toolset. They use Cargo-backed native build/debug properties and disable the
+fast up-to-date check. Installed template creation and successive F5 behavior require real-host
+acceptance; packaged-contract tests alone do not establish that behavior.
+
+CI has read-only repository permissions and builds/tests artifacts without release, tag, marketplace,
+or secret-dependent publishing paths. Windows 2022/VS17 is required; Windows 2025/VS18 is an optional
+CI lane. Local VS18 build and verification remain required for this work.
 
 ## Projects and dependency direction
 

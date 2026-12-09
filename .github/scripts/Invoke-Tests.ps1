@@ -32,6 +32,9 @@ Write-Host "Test phase: rust-analyzer provenance"
 Write-Host "Test phase: TestAdapter packager regression"
 & (Join-Path $PSScriptRoot "Test-New-TestAdapterPackage.ps1")
 
+Write-Host "Test phase: generated metadata regression"
+& (Join-Path $PSScriptRoot "Test-GeneratedMetadata.ps1")
+
 # Nightly is required wherever Cargo, rustup, or the test adapter run as child processes. The manifest
 # is validated and RUSTUP_TOOLCHAIN is exported in this process, so every child inherits it.
 if ($Mode -ne "unit") {

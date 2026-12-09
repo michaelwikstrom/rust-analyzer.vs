@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Project" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>Rust Workspace (Rust Tools)</Name>
+    <Description>Rust Cargo workspace with a console application and shared library. Requires Rust and Desktop development with C++.</Description>
+    <Icon>Rust.png</Icon>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>100</SortOrder>
+    <CreateNewFolder>true</CreateNewFolder>
+    <DefaultName>RustWorkspace</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+    <LocationField>Enabled</LocationField>
+    <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+    <TemplateID>michaelwikstrom.RustTools.Workspace</TemplateID>
+    <LanguageTag>Rust</LanguageTag>
+    <PlatformTag>Windows</PlatformTag>
+    <ProjectTypeTag>Console</ProjectTypeTag>
+  </TemplateData>
+  <TemplateContent>
+    <Project File="RustProject.vcxproj" ReplaceParameters="true" TargetFileName="$projectname$.vcxproj">
+      <ProjectItem ReplaceParameters="true" TargetFileName="Cargo.toml">Cargo.toml</ProjectItem>
+      <Folder Name="app" TargetFolderName="app">
+        <ProjectItem ReplaceParameters="true" TargetFileName="Cargo.toml">Cargo.toml</ProjectItem>
+        <Folder Name="src" TargetFolderName="src">
+          <ProjectItem ReplaceParameters="true" TargetFileName="main.rs" OpenInEditor="true">main.rs</ProjectItem>
+        </Folder>
+      </Folder>
+      <Folder Name="core" TargetFolderName="core">
+        <ProjectItem ReplaceParameters="true" TargetFileName="Cargo.toml">Cargo.toml</ProjectItem>
+        <Folder Name="src" TargetFolderName="src">
+          <ProjectItem ReplaceParameters="false" TargetFileName="lib.rs">lib.rs</ProjectItem>
+        </Folder>
+      </Folder>
+      <ProjectItem ReplaceParameters="false" TargetFileName=".gitignore">.gitignore</ProjectItem>
+      <ProjectItem ReplaceParameters="false" TargetFileName=".editorconfig">.editorconfig</ProjectItem>
+    </Project>
+  </TemplateContent>
+  <WizardExtension>
+    <Assembly>$wizardassembly$</Assembly>
+    <FullClassName>KS.RustAnalyzer.Templates.RustProjectWizard</FullClassName>
+  </WizardExtension>
+</VSTemplate>

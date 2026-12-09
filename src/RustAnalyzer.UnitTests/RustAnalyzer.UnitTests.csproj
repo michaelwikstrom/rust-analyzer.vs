@@ -76,6 +76,8 @@
     <Compile Include="Infrastructure\UserSurfaceAvailabilityTests.cs" />
     <Compile Include="Infrastructure\VisualStudioPrerequisiteProbeIntegrationTests.cs" />
     <Compile Include="Infrastructure\VsixPayloadTests.cs" />
+    <Compile Include="Infrastructure\ForkMigrationTests.cs" />
+    <Compile Include="Infrastructure\RustProjectTemplateTests.cs" />
     <Compile Include="Infrastructure\StringBuildMessagePreprocessorTests.cs" />
     <Compile Include="Infrastructure\StringExtensionsTests.cs" />
     <Compile Include="RlsReleaseTests.cs" />

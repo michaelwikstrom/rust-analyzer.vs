@@ -5,12 +5,12 @@ namespace KS.RustAnalyzer.TestAdapter;
 
 public static class Constants
 {
-    public const string ReleaseSummary = "Bug fixes. Consider giving 5⭐ if you find this extension useful.";
-    public const string ReleaseNotesUrl = $"https://github.com/kitamstudios/rust-analyzer.vs/releases/{Vsix.Version}";
-    public const string DiscordUrl = "https://discord.gg/JyK55EsACr";
+    public const string ReleaseSummary = "Native Rust save formatting, Clippy diagnostics and bundled Cargo project templates.";
+    public const string ReleaseNotesUrl = "https://github.com/michaelwikstrom/rust-analyzer.vs/releases";
+    public const string DiscordUrl = "https://github.com/michaelwikstrom/rust-analyzer.vs/issues";
     public const string TestExperienceDemoUrl = "https://youtu.be/pE1Vr2zVCbg?t=170";
-    public const string PrerequisitesUrl = "https://github.com/kitamstudios/rust-analyzer.vs/blob/master/PREREQUISITES.md";
-    public const string RateExtensionUrl = "https://marketplace.visualstudio.com/items?itemName=kitamstudios.RustAnalyzer&ssr=false#review-details";
+    public const string PrerequisitesUrl = "https://github.com/michaelwikstrom/rust-analyzer.vs/blob/master/PREREQUISITES.md";
+    public const string RateExtensionUrl = "https://github.com/michaelwikstrom/rust-analyzer.vs/issues";
 
     public const string RustLanguageContentType = "rust";
     public const string RustFileExtension = ".rs";

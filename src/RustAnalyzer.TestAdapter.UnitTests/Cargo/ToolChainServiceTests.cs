@@ -338,7 +338,7 @@ public sealed class ToolchainServiceTests
             LogLevel.Error,
             "{ExtensionName} requires nightly toolchain. Please install the nightly toolchain following instructions in https://rust-lang.github.io/rustup/concepts/channels.html. Details: Fix for https://github.com/rust-lang/rust/issues/49359 is required to support unit testing experience. The RFC process is currently underway. Till then the fix is available only in nightly toolchain.");
         nightlyRequired.Properties["ExtensionName"]
-            .Should().Be("rust-analyzer.vs");
+            .Should().Be("Rust Tools for Visual Studio");
         nightlyRequired.Exception.Should().BeNull();
     }
 

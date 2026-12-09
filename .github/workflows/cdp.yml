@@ -1,240 +1,60 @@
-# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: cdp
+name: build-and-test
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'vibe/**']
   pull_request:
-    branches: [master]
-    types: [opened, synchronize, reopened]
-  # No branches: key here — GitHub ignores it on workflow_dispatch. publish asserts the ref itself.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
-  VsixFileName: RustAnalyzer.vsix
-  TestAdapterNameNoExt: KS.RustAnalyzer.TestAdapter
-  BuildOutputArtifact: build-output
-  RUSTANALYZER_TELEMETRY_DISABLED: 1
+  RUSTANALYZER_TELEMETRY_DISABLED: '1'
 
 jobs:
-  # The single place the runner label, the Visual Studio major version and the pinned nightly channel
-  # are decided. runs-on accepts needs.*.outputs but not env, so every other job reads its label here.
-  config:
-    name: config
-    # Incidental: this job only checks out and reads one file. The gate's runner is the output below.
-    runs-on: windows-2022
-    outputs:
-      runner: ${{ steps.knobs.outputs.runner }}
-      vs-major: ${{ steps.knobs.outputs.vs-major }}
-      nightly-channel: ${{ steps.knobs.outputs.nightly-channel }}
-
+  verify:
+    name: Visual Studio ${{ matrix.vs-major }}
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            vs-major: 17
+            optional: false
+          - runner: windows-2025
+            vs-major: 18
+            optional: true
     steps:
       - uses: actions/checkout@v4
-
-      - name: Resolve gate configuration
-        id: knobs
+      - name: Stamp fork version
         shell: pwsh
-        # Verified against actions/runner-images on 2026-08-26: windows-2022 and windows-2025 both carry
-        # VS Enterprise 2022 17.14.37614.0, so windows-2025 is not a VS 2026 image and moving to it would
-        # change the host and nothing else. VS 2026 (major 18) exists only on windows-2025-vs2026, which
-        # is public-repo only and belongs to S2. Every current Windows image preinstalls rustup, which is
-        # what the nightly install steps below rely on.
-        run: |
-          . .\.github\scripts\Get-PinnedRustNightlyChannel.ps1
-          "runner=windows-2022" >> $env:GITHUB_OUTPUT
-          "vs-major=17" >> $env:GITHUB_OUTPUT
-          "nightly-channel=$(Get-PinnedRustNightlyChannel)" >> $env:GITHUB_OUTPUT
-
-  build-and-test:
-    name: build-and-test
-    needs: [config]
-    runs-on: ${{ needs.config.outputs.runner }}
-    outputs:
-      version: ${{ steps.vsix_version.outputs.version-number }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Stamp VSIX version
-        id: vsix_version
+        run: .\.github\scripts\Set-VsixVersion.ps1 -BaseVersion 0.1.0 -BuildNumber $env:GITHUB_RUN_NUMBER
+      - name: Install pinned Rust nightly
         shell: pwsh
-        run: |
-          $version = .\.github\scripts\Set-VsixVersion.ps1 -BuildNumber $env:GITHUB_RUN_NUMBER
-          "version-number=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Validate telemetry connection string
-        shell: pwsh
-        env:
-          RUSTANALYZER_TELEMETRY_CONNECTION_STRING: ${{ secrets.RUSTANALYZER_TELEMETRY_CONNECTION_STRING }}
-        run: .\.github\scripts\Assert-TelemetryConnectionString.ps1
-
+        run: .\.github\scripts\Initialize-RustNightly.ps1
       - name: Build
         shell: pwsh
-        env:
-          RUSTANALYZER_TELEMETRY_CONNECTION_STRING: ${{ secrets.RUSTANALYZER_TELEMETRY_CONNECTION_STRING }}
-        run: .\.github\scripts\Invoke-Build.ps1 -VisualStudioMajorVersion ${{ needs.config.outputs.vs-major }}
-
-      - name: Zip TestAdapter
+        run: .\.github\scripts\Invoke-Build.ps1 -VisualStudioMajorVersion ${{ matrix.vs-major }}
+      - name: Full test gate
         shell: pwsh
-        run: .\.github\scripts\New-TestAdapterPackage.ps1 -OutputDirectory "${{ github.workspace }}\_built\projects\RustAnalyzer.TestAdapter" -DestinationPath "${{ github.workspace }}\_built\projects\RustAnalyzer.TestAdapter\${{ env.TestAdapterNameNoExt }}.zip"
-
-      - name: Upload build output
+        run: .\.github\scripts\Invoke-Tests.ps1 -Mode full -VisualStudioMajorVersion ${{ matrix.vs-major }}
+      - name: Upload extension and adapter
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.BuildOutputArtifact }}
-          path: _built\projects
+          name: RustToolsForVisualStudio-vs${{ matrix.vs-major }}
+          path: |
+            _built/projects/RustAnalyzer/RustAnalyzer.vsix
+            _built/projects/RustAnalyzer.TestAdapter/KS.RustAnalyzer.TestAdapter.zip
           if-no-files-found: error
-
-      - name: Upload VSIX
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ github.event.repository.name }}.zip
-          path: _built\projects\RustAnalyzer\${{ env.VsixFileName }}
-          if-no-files-found: error
-
-      - name: Upload TestAdapter
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.TestAdapterNameNoExt }}.zip
-          path: _built\projects\RustAnalyzer.TestAdapter\${{ env.TestAdapterNameNoExt }}.zip
-          if-no-files-found: error
-
-  unit:
-    name: unit
-    needs: [config, build-and-test]
-    runs-on: ${{ needs.config.outputs.runner }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download build output
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.BuildOutputArtifact }}
-          path: _built\projects
-
-      - name: Unit tests
-        run: pwsh -NoLogo -NoProfile -NonInteractive -File .\.github\scripts\Invoke-Tests.ps1 -Mode unit
-
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-unit
-          path: TestResults\*.xml
+          name: test-results-vs${{ matrix.vs-major }}
+          path: |
+            TestResults/*.xml
+            src/TestProjects/**/TestResults/*.trx
           if-no-files-found: ignore
-
-  integration:
-    name: integration
-    needs: [config, build-and-test]
-    runs-on: ${{ needs.config.outputs.runner }}
-    env:
-      RUSTUP_TOOLCHAIN: ${{ needs.config.outputs.nightly-channel }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install pinned Rust nightly
-        shell: pwsh
-        run: .\.github\scripts\Initialize-RustNightly.ps1
-
-      - name: Download build output
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.BuildOutputArtifact }}
-          path: _built\projects
-
-      - name: Integration tests
-        run: pwsh -NoLogo -NoProfile -NonInteractive -File .\.github\scripts\Invoke-Tests.ps1 -Mode integration -VisualStudioMajorVersion ${{ needs.config.outputs.vs-major }}
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-integration
-          path: TestResults\*.xml
-          if-no-files-found: ignore
-
-  # The only test of the shipped artefact: the harness sees an expanded copy of the published zip and
-  # nothing else, so an assembly omitted from the package list fails here instead of reaching a customer.
-  acceptance:
-    name: acceptance
-    needs: [config, build-and-test]
-    runs-on: ${{ needs.config.outputs.runner }}
-    env:
-      RUSTUP_TOOLCHAIN: ${{ needs.config.outputs.nightly-channel }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install pinned Rust nightly
-        shell: pwsh
-        run: .\.github\scripts\Initialize-RustNightly.ps1
-
-      - name: Download build output
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.BuildOutputArtifact }}
-          path: _built\projects
-
-      - name: Acceptance tests
-        shell: pwsh
-        run: .\.github\scripts\Invoke-Tests.ps1 -Mode acceptance -VisualStudioMajorVersion ${{ needs.config.outputs.vs-major }}
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-acceptance
-          path: src\TestProjects\**\TestResults\*.trx
-          if-no-files-found: ignore
-
-  publish:
-    name: publish
-    # The ref, not just the event: workflow_dispatch can be started from any ref, and on.workflow_dispatch
-    # has no branches: filter, so without this a feature branch could reach the Marketplace step.
-    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master' }}
-    needs: [config, build-and-test, unit, integration, acceptance]
-    runs-on: ${{ needs.config.outputs.runner }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download VSIX
-        id: downloadvx
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ github.event.repository.name }}.zip
-          path: _built\projects\RustAnalyzer
-
-      - name: Download TestAdapter
-        id: downloadta
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.TestAdapterNameNoExt }}.zip
-          path: _built\projects\RustAnalyzer.TestAdapter
-
-      - name: Upload to Open VSIX
-        uses: timheuer/openvsixpublish@v1
-        with:
-          vsix-file: '${{ steps.downloadvx.outputs.download-path }}\\${{ env.VsixFileName }}'
-
-      - name: Tag and Release
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]') }}
-        id: tag_release
-        uses: softprops/action-gh-release@v0.1.15
-        with:
-          generate_release_notes: true
-          tag_name: ${{ needs.build-and-test.outputs.version }}
-          name: Release ${{ needs.build-and-test.outputs.version }}
-          files: |
-            '${{ steps.downloadvx.outputs.download-path }}\\${{ env.VsixFileName }}'
-            '${{ steps.downloadta.outputs.download-path }}\\${{ env.TestAdapterNameNoExt }}.zip'
-
-      - name: Publish extension to Marketplace
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]') }}
-        uses: cezarypiatek/VsixPublisherAction@0.1
-        with:
-          extension-file: '${{ steps.downloadvx.outputs.download-path }}\\${{ env.VsixFileName }}'
-          publish-manifest-file: 'vs-publish.json'
-          personal-access-code: ${{ secrets.VS_PUBLISHER_ACCESS_TOKEN }}

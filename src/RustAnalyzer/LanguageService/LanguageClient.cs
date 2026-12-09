@@ -438,6 +438,10 @@ public class LanguageClient : ILanguageClient, ILanguageClientCustomMessage2, ID
             if (Startup != null)
             {
                 _options = await Startup.RequestAsync(_lifetimeToken);
+                if (_options == null)
+                {
+                    return;
+                }
             }
 
             isReady = await AvailabilityPolicy.WaitForReadyAsync(

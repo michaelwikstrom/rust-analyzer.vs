@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -16,6 +15,7 @@ using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Imaging;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.Shell.Settings;
 using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Threading;
 using CommunityVS = Community.VisualStudio.Toolkit.VS;
@@ -141,11 +141,51 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
 
     private async Task<Options> StartRustAsync()
     {
+        if (!await CheckOriginalExtensionAsync())
+        {
+            return null;
+        }
+
+        await JTF.SwitchToMainThreadAsync(DisposalToken);
+        ForkMigration.MigrateOptions(new ShellSettingsManager(this)
+            .GetWritableSettingsStore(Microsoft.VisualStudio.Settings.SettingsScope.UserSettings));
         var prerequisiteResult = await PrerequisiteProcessState.Current.GetOrEvaluateAsync(
             _preReqs.EvaluateAsync,
             DisposalToken);
         await _startupCoordinator.RunAsync(prerequisiteResult, DisposalToken);
         return prerequisiteResult.IsSuccess ? await Options.GetLiveInstanceAsync() : new Options();
+    }
+
+    private async Task<bool> CheckOriginalExtensionAsync()
+    {
+        await JTF.SwitchToMainThreadAsync(DisposalToken);
+        try
+        {
+            var manager = GetExtensionManager();
+            var original = manager.FindInstalled(ForkMigration.OriginalExtensionId);
+            if (!manager.IsEnabled(original))
+            {
+                return true;
+            }
+
+            var answer = await CommunityVS.MessageBox.ShowAsync(
+                Vsix.Name,
+                "The original rust-analyzer.vs extension is enabled. Disable it now? Restart Visual Studio afterwards to activate Rust Tools for Visual Studio safely.",
+                OLEMSGICON.OLEMSGICON_WARNING,
+                OLEMSGBUTTON.OLEMSGBUTTON_YESNO,
+                OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND);
+            if (answer == VSConstants.MessageBoxResult.IDYES)
+            {
+                manager.Disable(original);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Cannot verify that the original Rust extension is disabled. Fork startup is blocked.");
+            await CommunityVS.MessageBox.ShowWarningAsync(Vsix.Name, "Disable the original rust-analyzer.vs extension and restart Visual Studio. Rust Tools startup could not verify a safe migration.");
+        }
+
+        return false;
     }
 
     private static async Task RunOnMainThreadAsync(
@@ -158,6 +198,15 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
 
     #region Handling incompatible extensions
 
+    private static ExtensionManagerAccess GetExtensionManager()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        var assembly = Assembly.Load("Microsoft.VisualStudio.ExtensionManager");
+        var serviceType = assembly.GetType("Microsoft.VisualStudio.ExtensionManager.SVsExtensionManager", true);
+        var contract = assembly.GetType("Microsoft.VisualStudio.ExtensionManager.IVsExtensionManager", true);
+        return new ExtensionManagerAccess(GetGlobalService(serviceType), contract);
+    }
+
     private async Task SearchAndDisableIncompatibleExtensionsAsync()
     {
         _logger.LogInformation(
@@ -168,16 +217,16 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
 
         try
         {
-#pragma warning disable CS0618 // Type or member is obsolete
-            var exMgrAssembly = Assembly.LoadWithPartialName("Microsoft.VisualStudio.ExtensionManager");
-#pragma warning restore CS0618 // Type or member is obsolete
-            var exMgrType = exMgrAssembly.GetType("Microsoft.VisualStudio.ExtensionManager.SVsExtensionManager");
-            dynamic exMgr = GetGlobalService(exMgrType);
-
-            var allExtensions = exMgr.GetInstalledExtensions() as IEnumerable<dynamic>;
-            var allExtensionIds = allExtensions.ToDictionary(x => x.Identifier as string);
-            var incompatibleExtensions = AreIncompatibleExtensionsInstalled(allExtensionIds);
-            if (incompatibleExtensions.Count != 0)
+            await JTF.SwitchToMainThreadAsync(DisposalToken);
+            var manager = GetExtensionManager();
+            var incompatibleExtensions = new[]
+            {
+                "SourceGear.Rust.0c9f177a-b25e-4f25-9a35-b9049b4f9c9c",
+                "VS_RustAnalyzer.c5a2b628-2a68-4643-808e-0838e3fb240b",
+            }.Select(id => (Id: id, Extension: manager.FindInstalled(id)))
+                .Where(extension => manager.IsEnabled(extension.Extension))
+                .ToArray();
+            if (incompatibleExtensions.Length != 0)
             {
                 var mbRet = await CommunityVS.MessageBox
                     .ShowAsync(
@@ -187,13 +236,12 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
                 {
                     foreach (var e in incompatibleExtensions)
                     {
-                        exMgr.Disable(e.Extension);
+                        manager.Disable(e.Extension);
                     }
                 }
                 else
                 {
-                    var thisExtension = allExtensionIds[Vsix.Id];
-                    exMgr.Disable(thisExtension);
+                    manager.Disable(manager.FindInstalled(Vsix.Id));
                 }
 
                 await CommunityVS.Shell.RestartAsync();
@@ -208,30 +256,6 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
                 e,
                 "Failed in searching and disabling incompatible extensions.");
         }
-    }
-
-    private static IReadOnlyList<(string Id, dynamic Extension)> AreIncompatibleExtensionsInstalled(IDictionary<string, dynamic> allExtensions)
-    {
-        var incompatibleExtensions = new[]
-        {
-            "SourceGear.Rust.0c9f177a-b25e-4f25-9a35-b9049b4f9c9c",
-            "VS_RustAnalyzer.c5a2b628-2a68-4643-808e-0838e3fb240b",
-        };
-
-        var installedIncompatibleExtensions = incompatibleExtensions
-            .Aggregate(
-                new List<(string, dynamic)>(),
-                (acc, e) =>
-                {
-                    if (allExtensions.ContainsKey(e) && allExtensions[e].State.ToString() != "Disabled")
-                    {
-                        acc.Add((e, allExtensions[e]));
-                    }
-
-                    return acc;
-                });
-
-        return installedIncompatibleExtensions;
     }
 
     #endregion
@@ -269,8 +293,8 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
 
             var actionItems = new[]
             {
-                new InfoBarHyperlink("Rate Extension", ActionContextRateExtension),
-                new InfoBarHyperlink("Test experience demo", ActionContextTestExperienceDemo),
+                new InfoBarHyperlink("Report an issue", ActionContextRateExtension),
+                new InfoBarHyperlink("Release notes", ActionContextTestExperienceDemo),
                 new InfoBarHyperlink("Dismiss", ActionContextDismiss),
             };
             var model = new InfoBarModel(
@@ -304,7 +328,7 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
                     break;
 
                 case ActionContextTestExperienceDemo:
-                    VsShellUtilities.OpenSystemBrowser(Constants.TestExperienceDemoUrl);
+                    VsShellUtilities.OpenSystemBrowser(Constants.ReleaseNotesUrl);
                     break;
 
                 case ActionContextDismiss:

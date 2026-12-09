@@ -315,4 +315,6 @@ public class Options : BaseOptionModel<Options>, ISettingsServiceDefaults
     [DisplayName("Execution environment")]
     [Description($"Additioanal environment variables to set for test execution. Default: RUST_BACKTRACE=full. Example: RUST_BACKTRACE=1.")]
     public string TestExecutionEnvironment { get; set; } = "RUST_BACKTRACE=full";
+
+    protected override string CollectionName => ForkMigration.OptionsCollection;
 }

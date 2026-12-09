@@ -10,8 +10,10 @@
 [CmdletBinding()]
 param (
     [Parameter(Mandatory)]
-    [ValidateNotNullOrEmpty()]
-    [string] $BuildNumber
+    [ValidateRange(0, 65534)]
+    [int] $BuildNumber,
+    [ValidatePattern('^\d+\.\d+\.\d+$')]
+    [string] $BaseVersion = "0.1.0"
 )
 
 Set-StrictMode -Version Latest
@@ -49,13 +51,18 @@ function Set-VersionInFile {
         $content.Remove($group.Index, $group.Length).Insert($group.Index, $Version))
 }
 
-# The manifest carries the base version; the build number is what distinguishes one build of it.
+# An explicit base makes repeated local and CI stamping idempotent.
 $identity = [regex]::Match((Get-Content -LiteralPath $manifestPath -Raw), $identityPattern)
 if (-not $identity.Success) {
     throw "No Identity/@Version was found in $manifestPath."
 }
 
-$version = "$($identity.Groups["version"].Value).$BuildNumber"
+foreach ($component in $BaseVersion.Split('.')) {
+    if ([long]$component -gt 65534) {
+        throw "Version components must be between 0 and 65534."
+    }
+}
+$version = "$(([version]$BaseVersion).ToString(3)).$BuildNumber"
 Set-VersionInFile -Path $manifestPath -Pattern $identityPattern -Version $version
 Set-VersionInFile -Path $sourcePath -Pattern $constantPattern -Version $version
 

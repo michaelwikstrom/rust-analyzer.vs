@@ -7,12 +7,12 @@ namespace KS.RustAnalyzer
 {
     internal sealed partial class Vsix
     {
-        public const string Id = "KS.RustAnalyzer.3a91e56b-fb28-4d85-b572-ec964abf8e31";
-        public const string Name = "rust-analyzer.vs";
+        public const string Id = "michaelwikstrom.RustToolsForVisualStudio.4b8c5f06-2e5a-45b7-95b3-035205a307a3";
+        public const string Name = "Rust Tools for Visual Studio";
         public const string Description = @"Rust language support for Visual Studio 2022 / 2026";
         public const string Language = "en-US";
-        public const string Version = "3.0.298";
-        public const string Author = "Kitam Studios";
+        public const string Version = "0.1.0.0";
+        public const string Author = "michaelwikstrom";
         public const string Tags = "Rust;Cargo;RustAnalyzer";
     }
 }

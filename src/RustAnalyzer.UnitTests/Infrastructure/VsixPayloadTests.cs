@@ -61,7 +61,7 @@ public class VsixPayloadTests
                 identities.Should().ContainSingle();
 
                 var identity = identities[0];
-                identity.Attribute("Id").Value.Should().Be("KS.RustAnalyzer.3a91e56b-fb28-4d85-b572-ec964abf8e31");
+                identity.Attribute("Id").Value.Should().Be("michaelwikstrom.RustToolsForVisualStudio.4b8c5f06-2e5a-45b7-95b3-035205a307a3");
                 metadata.Element(ns + "Description").Value.Should().Be("Rust language support for Visual Studio 2022 / 2026");
 
                 var generatedMetadata = typeof(RustAnalyzerPackage).Assembly

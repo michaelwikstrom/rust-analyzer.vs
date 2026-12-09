@@ -434,7 +434,7 @@ public sealed class PrerequisiteStartupCoordinatorTests
             "private async Task SearchAndDisableIncompatibleExtensionsAsync()",
             StringComparison.Ordinal);
         var methodEnd = packageSource.IndexOf(
-            "private static IReadOnlyList",
+            "#endregion",
             methodStart,
             StringComparison.Ordinal);
         methodStart.Should().BeGreaterThan(-1);

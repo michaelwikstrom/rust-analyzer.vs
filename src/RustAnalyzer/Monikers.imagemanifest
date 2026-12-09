@@ -4,7 +4,7 @@
 <ImageManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://schemas.microsoft.com/VisualStudio/ImageManifestSchema/2014">
     <Symbols>
         <String Name="Resources" Value="/RustAnalyzer;Component/Resources/FileIcons" />
-        <Guid Name="MonikersGuid" Value="{C622248C-8545-475A-99B2-201AF73752BD}" />
+        <Guid Name="MonikersGuid" Value="{2C13CB21-556D-4474-AE3A-E69DBBCDF289}" />
         <ID Name="rs" Value="1" />
         <ID Name="toml" Value="2" />
         <ID Name="lock" Value="3" />

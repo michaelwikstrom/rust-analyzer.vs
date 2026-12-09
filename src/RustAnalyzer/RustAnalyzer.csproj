@@ -82,6 +82,9 @@
     <Compile Include="Infrastructure\PrerequisiteFailurePrompt.cs" />
     <Compile Include="Infrastructure\PrerequisiteAvailabilityPolicy.cs" />
     <Compile Include="Infrastructure\RustStartupService.cs" />
+    <Compile Include="Infrastructure\ForkMigration.cs" />
+    <Compile Include="Infrastructure\ExtensionManagerAccess.cs" />
+    <Compile Include="Templates\RustProjectWizard.cs" />
     <Compile Include="Infrastructure\PrerequisiteProcessState.cs" />
     <Compile Include="Infrastructure\PrerequisiteStartupCoordinator.cs" />
     <Compile Include="Infrastructure\PrerequisiteSuspensionNotification.cs" />
@@ -109,8 +112,6 @@
     <AdditionalFiles Include="vs-threading.MainThreadAssertingMethods.rust-analyzer.txt" />
     <VSCTCompile Include="VSCommandTable.vsct">
       <ResourceName>Menus.ctmenu</ResourceName>
-      <Generator>VsctGenerator</Generator>
-      <LastGenOutput>VSCommandTable.cs</LastGenOutput>
     </VSCTCompile>
     <Compile Include="VSCommandTable.cs">
       <AutoGen>True</AutoGen>
@@ -167,6 +168,20 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="$(IntermediateOutputPath)ProjectTemplates\RustConsole.zip">
+      <Link>ProjectTemplates\RustConsole.zip</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="$(IntermediateOutputPath)ProjectTemplates\RustLibrary.zip">
+      <Link>ProjectTemplates\RustLibrary.zip</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="$(IntermediateOutputPath)ProjectTemplates\RustWorkspace.zip">
+      <Link>ProjectTemplates\RustWorkspace.zip</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Design" />
     <Reference Include="System.IO.Compression.FileSystem" />
@@ -206,6 +221,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <SuppressFromVsix Include="Microsoft.VisualStudio.Extensibility.Editor.Contracts.dll" />
+    <PackageReference Include="Microsoft.VisualStudio.TemplateWizardInterface" Version="17.10.40170" />
+    <SuppressFromVsix Include="Microsoft.VisualStudio.TemplateWizardInterface.dll" />
     <SuppressFromVsix Include="Microsoft.VisualStudio.Linux.ConnectionManager.Store.dll" />
     <SuppressFromVsix Include="Microsoft.VisualStudio.Workspace.dll" />
     <SuppressFromVsix Include="Microsoft.VisualStudio.Workspace.Extensions.dll" />
@@ -238,4 +255,15 @@
     Ensure this is always the last line.
   -->
   <Import Project="..\KS.Common.targets" />
+  <Target Name="GetWizardAssemblyIdentity" DependsOnTargets="Compile" Outputs="@(_WizardAssemblyIdentity)">
+    <GetAssemblyIdentity AssemblyFiles="@(IntermediateAssembly)">
+      <Output TaskParameter="Assemblies" ItemName="_WizardAssemblyIdentity" />
+    </GetAssemblyIdentity>
+  </Target>
+  <Target Name="CheckVsctGeneratedMetadata" BeforeTargets="BeforeCompile" Condition="'$(RaVsProjectOutputRoot)' == ''">
+    <Exec Command="pwsh -NoLogo -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\..\.github\scripts\Sync-VsctGeneratedMetadata.ps1&quot; -Check" />
+  </Target>
+  <Target Name="BuildRustProjectTemplates" BeforeTargets="PrepareForBuild">
+    <Exec Command="pwsh -NoLogo -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\..\.github\scripts\New-ProjectTemplates.ps1&quot; -OutputDirectory &quot;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)ProjectTemplates&quot;" />
+  </Target>
 </Project>

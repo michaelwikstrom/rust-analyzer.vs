@@ -22,6 +22,7 @@ $projectOutputRootWithSeparator = "$projectsRoot$([IO.Path]::DirectorySeparatorC
 $msbuild = Get-VisualStudioTool -Name MSBuild -MajorVersion $VisualStudioMajorVersion
 Write-Host "Verifying packaged rust-analyzer..."
 & (Join-Path $PSScriptRoot "Manage-RustAnalyzer.ps1") -Mode Verify
+& (Join-Path $PSScriptRoot "Sync-VsctGeneratedMetadata.ps1")
 Write-Host "Using MSBuild: $msbuild"
 & $msbuild `
     $solution `

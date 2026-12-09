@@ -32,7 +32,7 @@ public sealed class PrerequisiteFailurePromptTests
 
         var model = new PrerequisiteFailurePromptModel(result);
 
-        model.Title.Should().Be("rust-analyzer.vs prerequisites failed");
+        model.Title.Should().Be("Rust Tools for Visual Studio prerequisites failed");
         model.FailureMessages.Should().Equal(
             "Visual Studio is unsupported.",
             "rustup was not found.",
@@ -42,7 +42,7 @@ public sealed class PrerequisiteFailurePromptTests
             "Cargo was not found.",
             "Cargo could not run.");
         model.Message.Should().Be(
-            "rust-analyzer.vs cannot start because these prerequisites failed:\r\n\r\n" +
+            "Rust Tools for Visual Studio cannot start because these prerequisites failed:\r\n\r\n" +
             "- Visual Studio is unsupported.\r\n" +
             "- rustup was not found.\r\n" +
             "- rustup could not run.\r\n" +
@@ -50,7 +50,7 @@ public sealed class PrerequisiteFailurePromptTests
             "- Cargo path was not found.\r\n" +
             "- Cargo was not found.\r\n" +
             "- Cargo could not run.\r\n\r\n" +
-            "Yes = Disable: Disable rust-analyzer.vs for this Visual Studio session and return control to Visual Studio. This does not open a browser, restart Visual Studio, or persist the choice.\r\n\r\n" +
+            "Yes = Disable: Disable Rust Tools for Visual Studio for this Visual Studio session and return control to Visual Studio. This does not open a browser, restart Visual Studio, or persist the choice.\r\n\r\n" +
             "No = Help: Open the prerequisite instructions in your system browser without changing prerequisite state, then show this message again.");
     }
 
@@ -131,7 +131,7 @@ public sealed class PrerequisiteFailurePromptTests
                 presentedMessage = message;
                 openedUrls.Should().BeEmpty();
                 state.Status.Should().Be(PrerequisiteStatus.Failed);
-                title.Should().Be("rust-analyzer.vs prerequisites failed");
+                title.Should().Be("Rust Tools for Visual Studio prerequisites failed");
                 icon.Should().Be(OLEMSGICON.OLEMSGICON_WARNING);
                 buttons.Should().Be(OLEMSGBUTTON.OLEMSGBUTTON_YESNO);
                 defaultButton.Should().Be(OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);

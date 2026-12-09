@@ -24,7 +24,7 @@
         <CommandFlag>DefaultInvisible</CommandFlag>
         <CommandFlag>TextChanges</CommandFlag>
         <Strings>
-          <ButtonText>rustanalyzer.vs Toolbar</ButtonText>
+          <ButtonText>Rust Tools for Visual Studio</ButtonText>
         </Strings>
       </Menu>
       <Menu guid="guidRustAnalyzerPackage" id="IdMRustAnalyzerToolsMC" type="MenuController">
@@ -267,11 +267,11 @@
   </CommandPlacements>
 
   <Symbols>
-    <GuidSymbol name="guidRustAnalyzerImageCatalog" value="{9cc00aac-3dd7-49a7-9c33-502dde9199f7}">
+    <GuidSymbol name="guidRustAnalyzerImageCatalog" value="{b222965b-6e15-4052-8155-c6139ef4f296}">
       <IDSymbol name="IdIRust" value="1"/>
     </GuidSymbol>
 
-    <GuidSymbol name="guidRustAnalyzerPackage" value="{d879ab25-bd3e-4e01-8b2a-cc60649c016c}">
+    <GuidSymbol name="guidRustAnalyzerPackage" value="{65707791-0942-416d-9e19-3fa588d9e8d0}">
       <IDSymbol name="IdTRustAnalyzerToolbar" value="0x0001" />
       <IDSymbol name="IdMRustAnalyzerToolsMC" value="0x0002" />
       <IDSymbol name="IdMRustAnalyzerToolsM" value="0x0003" />
@@ -287,14 +287,14 @@
       <IDSymbol name="IdFmtAll" value="0x0105" />
     </GuidSymbol>
 
-    <GuidSymbol name="guidRustAnalyzerTargetSystemCmdSet" value="{76879a43-4f48-45d1-922c-54f713889a1f}">
+    <GuidSymbol name="guidRustAnalyzerTargetSystemCmdSet" value="{0e61000d-ef8c-4989-a742-b38ebda1b88a}">
       <IDSymbol name="IdGTargetSystem" value="0x0010"/>
 
       <IDSymbol name="IdTargetSystemCombo" value="0x0100" />
       <IDSymbol name="IdTargetSystemComboGetList" value="0x0101" />
     </GuidSymbol>
 
-    <GuidSymbol name="guidRustAnalyzerToolsCmdSet" value="{8df214ee-7f8a-4581-8977-215e6e1bf673}">
+    <GuidSymbol name="guidRustAnalyzerToolsCmdSet" value="{2c56454b-3616-4199-b966-b49af1c826c0}">
       <IDSymbol name="IdGRustAnalyzerTools" value="0x0010" />
 
       <IDSymbol name="IdRustAnalyzerOptions" value="0x0100" />
@@ -303,7 +303,7 @@
       <IDSymbol name="IdInstallToolchain" value="0x0103" />
     </GuidSymbol>
 
-    <GuidSymbol name="guidRustAnalyzerToolchainSwitcher" value="{a2dd2b49-2822-4624-9e54-22b415412d72}">
+    <GuidSymbol name="guidRustAnalyzerToolchainSwitcher" value="{0a809e83-3988-4fc6-9aa4-a64a516ac6c0}">
       <IDSymbol name="IdMSwitchToolchainMenu" value="0x0001" />
 
       <IDSymbol name="IdGToolchainListGroup" value="0x0010" />
