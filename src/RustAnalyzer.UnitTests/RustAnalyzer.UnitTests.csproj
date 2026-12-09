@@ -55,6 +55,11 @@
     <Compile Include="Infrastructure\AutomaticRustBoundaryTests.cs" />
     <Compile Include="Infrastructure\FeatureUsageBoundaryTests.cs" />
     <Compile Include="Infrastructure\LanguageClientFallbackTests.cs" />
+    <Compile Include="Infrastructure\DiagnosticMiddleLayerTests.cs" />
+    <Compile Include="Infrastructure\FormatOnSaveTests.cs" />
+    <Compile Include="Infrastructure\RustDocumentFormatterTests.cs" />
+    <Compile Include="Infrastructure\RustStartupServiceTests.cs" />
+    <Compile Include="Infrastructure\RustDocumentFormatterIntegrationTests.cs" />
     <Compile Include="Infrastructure\LanguageClientProcessIntegrationTests.cs" />
     <Compile Include="Infrastructure\LoggingWiringTests.cs" />
     <Compile Include="Infrastructure\MetadataServiceFactoryLifecycleTests.cs" />

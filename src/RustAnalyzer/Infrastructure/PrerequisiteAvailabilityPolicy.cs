@@ -24,6 +24,7 @@ public enum AutomaticRustPath
     DebugRunPreparation,
     RustAnalyzerUpdaterDownload,
     ToolchainStatusQuery,
+    FormatOnSave,
 }
 
 [Export(typeof(PrerequisiteAvailabilityPolicy))]
@@ -44,6 +45,7 @@ public sealed class PrerequisiteAvailabilityPolicy
         "debug/run preparation",
         "rust-analyzer updater/download",
         "toolchain status query",
+        "format on save",
     };
 
     private readonly MelLogger _logger;

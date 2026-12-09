@@ -252,6 +252,16 @@ public interface ISettingsServiceDefaults
 
 public class Options : BaseOptionModel<Options>, ISettingsServiceDefaults
 {
+    [Category("Editor")]
+    [DisplayName("Format on Save")]
+    [Description("Format Rust buffers before saving. Changes apply on the next save.")]
+    public bool FormatOnSave { get; set; } = true;
+
+    [Category("Editor")]
+    [DisplayName("Clippy on Save")]
+    [Description("Use Clippy instead of cargo check for saved Rust changes. Restart Visual Studio after changing this setting.")]
+    public bool ClippyOnSave { get; set; } = true;
+
     [Browsable(true)]
     [Category(SettingsInfo.KindBuild)]
     [DisplayName("Default Clippy Arguments")]

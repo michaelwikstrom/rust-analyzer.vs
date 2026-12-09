@@ -11,7 +11,7 @@ namespace KS.RustAnalyzer
         public const string Name = "rust-analyzer.vs";
         public const string Description = @"Rust language support for Visual Studio 2022 / 2026";
         public const string Language = "en-US";
-        public const string Version = "3.0";
+        public const string Version = "3.0.298";
         public const string Author = "Kitam Studios";
         public const string Tags = "Rust;Cargo;RustAnalyzer";
     }

@@ -29,14 +29,22 @@ workspace: one folder containing multiple Cargo workspaces.
 - accepts exactly Visual Studio 2022 17.12 or later within 17.x and Visual Studio 2026 18.x at
   runtime.
 
-The standalone test adapter targets .NET Standard 2.0. Real-host Visual Studio 2026 evidence is not
-yet recorded; no such validation is claimed here.
+The standalone test adapter targets .NET Standard 2.0. Local validation in Visual Studio 2026
+Insiders 18.12 passed three same-file diagnostic edit/clear cycles in both solution and Open Folder
+modes without saving or reopening. One actual Quick Fix in each mode applied the expected source
+change, cleared the error, and left no busy UI; repeated Quick Fix stress remains inconclusive
+because the input driver sometimes typed a period instead of invoking the shortcut.
+
+A project created from the installed template passed automatic completion popup and Tab acceptance. Visual
+Studio built and launched it with F5, stopped at a Rust breakpoint on line 2 of `main`, and continued
+to normal exit with the console remaining open. The full gate passed 576 assembly tests and all
+18 expected acceptance outcomes.
 
 Build and test tooling binds to a Visual Studio host explicitly rather than by ambient discovery:
 `.github/scripts/VisualStudio.psm1` resolves MSBuild and `vstest.console.exe` through `vswhere`,
-filtered to a caller-supplied major version that defaults to 17 and to instances reporting a complete
-install. Resolution throws when no complete install of that major version is present, so a later
-completed Visual Studio major is never selected silently.
+including prerelease installations. Candidates must match a caller-supplied major version that
+defaults to 17 and report a complete install. Resolution throws when no complete install of that
+major version is present, so a later completed Visual Studio major is never selected silently.
 
 ## Projects and dependency direction
 
@@ -385,6 +393,12 @@ indexing, build, test, run, and debug contexts.
 installed `rust-analyzer` executable as a child process, selects the open workspace (or the
 executable directory) as its working directory, and connects the server's redirected standard input
 and output to Visual Studio's LSP broker.
+
+Its `ILanguageClientMiddleLayer2<JToken>` middleware handles `textDocument/diagnostic` responses.
+It removes only the constant `rust-analyzer` result identifier from full reports, including related
+documents, so Visual Studio does not retain stale diagnostics when that identifier is reused.
+Other identifiers, unchanged reports, and outgoing request parameters pass through unchanged.
+The middleware uses the existing 17.12 SDK contract and keeps no document state.
 
 ## Cargo, toolchains, and tests
 

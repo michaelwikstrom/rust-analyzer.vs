@@ -18,8 +18,10 @@ using KS.RustAnalyzer.TestAdapter.Common;
 using KS.RustAnalyzer.Tests.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.ComponentModelHost;
+using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Threading;
 using Microsoft.VisualStudio.Workspace;
 using Microsoft.VisualStudio.Workspace.Debug;
@@ -57,6 +59,10 @@ public sealed class UserSurfaceLoggingTests
             registry.SetupGet(value => value.InfoBarDismissedByUser)
                 .Returns(true);
             var componentModel = new Mock<IComponentModel>();
+            componentModel.Setup(value => value.GetService<IVsEditorAdaptersFactoryService>())
+                .Returns(Mock.Of<IVsEditorAdaptersFactoryService>());
+            componentModel.Setup(value => value.GetService<ITextUndoHistoryRegistry>())
+                .Returns(Mock.Of<ITextUndoHistoryRegistry>());
             componentModel.Setup(value => value.GetService<ILoggerFactory>())
                 .Returns(factory);
             componentModel
@@ -77,6 +83,10 @@ public sealed class UserSurfaceLoggingTests
                 package,
                 typeof(IMenuCommandService),
                 Mock.Of<IMenuCommandService>());
+            AddPackageService(
+                package,
+                typeof(SVsRunningDocumentTable),
+                Mock.Of<IVsRunningDocumentTable>());
             var initialize = typeof(RustAnalyzerPackage).GetMethod(
                 "InitializeAsync",
                 BindingFlags.Instance | BindingFlags.NonPublic);

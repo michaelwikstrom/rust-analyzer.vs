@@ -412,7 +412,7 @@ public sealed class PrerequisiteStartupCoordinatorTests
         evaluationCallers.Should().Equal(packagePath);
 
         var activationStart = packageSource.IndexOf(
-            "protected override async Task OnAfterPackageLoadedAsync",
+            "private async Task<Options> StartRustAsync",
             StringComparison.Ordinal);
         var activationEnd = packageSource.IndexOf(
             "private static async Task RunOnMainThreadAsync",
@@ -424,7 +424,7 @@ public sealed class PrerequisiteStartupCoordinatorTests
         activationMethod.IndexOf("GetOrEvaluateAsync", StringComparison.Ordinal)
             .Should().BeLessThan(
                 activationMethod.IndexOf("_startupCoordinator.RunAsync", StringComparison.Ordinal));
-        activationMethod.Should().Contain("_preReqs.EvaluateAsync").And.Contain("cancellationToken");
+        activationMethod.Should().Contain("_preReqs.EvaluateAsync").And.Contain("DisposalToken");
         activationMethod.Should().NotContain("ReleaseSummaryNotification")
             .And.NotContain("SearchAndDisableIncompatibleExtensionsAsync")
             .And.NotContain("InstallLatestAsync")

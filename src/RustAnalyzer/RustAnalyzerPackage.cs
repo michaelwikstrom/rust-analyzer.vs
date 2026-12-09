@@ -7,12 +7,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using Community.VisualStudio.Toolkit;
 using KS.RustAnalyzer.Infrastructure;
+using KS.RustAnalyzer.LanguageService;
 using KS.RustAnalyzer.TestAdapter.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.ComponentModelHost;
+using Microsoft.VisualStudio.Editor;
 using Microsoft.VisualStudio.Imaging;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Threading;
 using CommunityVS = Community.VisualStudio.Toolkit.VS;
 using Constants = KS.RustAnalyzer.TestAdapter.Constants;
@@ -25,6 +29,7 @@ namespace KS.RustAnalyzer;
 [InstalledProductRegistration(Vsix.Name, Vsix.Description, Vsix.Version)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [ProvideAutoLoad(VSConstants.UICONTEXT.FolderOpened_string, PackageAutoLoadFlags.BackgroundLoad)]
+[ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExists_string, PackageAutoLoadFlags.BackgroundLoad)]
 [ProvideOptionPage(
     pageType: typeof(OptionsProvider.GeneralOptions),
     categoryName: Vsix.Name,
@@ -44,6 +49,7 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
     private IRlsInstallerService _raDownloader;
     private PrerequisiteAvailabilityPolicy _availabilityPolicy;
     private PrerequisiteStartupCoordinator _startupCoordinator;
+    private FormatOnSaveService _formatOnSave;
     private static JoinableTaskFactory _jtf;
 
     public static JoinableTaskFactory JTF
@@ -102,22 +108,44 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
         _preReqs = cmServiceProvider?.GetService<IPreReqsCheckService>();
         _raDownloader = cmServiceProvider?.GetService<IRlsInstallerService>();
         _availabilityPolicy = cmServiceProvider?.GetService<PrerequisiteAvailabilityPolicy>();
+        var documents = (IVsRunningDocumentTable)await GetServiceAsync(typeof(SVsRunningDocumentTable));
+        _formatOnSave = new FormatOnSaveService(
+            documents,
+            cmServiceProvider?.GetService<IVsEditorAdaptersFactoryService>(),
+            cmServiceProvider?.GetService<ITextUndoHistoryRegistry>(),
+            _availabilityPolicy,
+            JTF,
+            loggerFactory.CreateLogger(typeof(FormatOnSaveService).FullName),
+            new RustDocumentFormatter().FormatAsync,
+            async () => (await Options.GetLiveInstanceAsync()).FormatOnSave);
+        await _formatOnSave.StartAsync();
         _startupCoordinator = new PrerequisiteStartupCoordinator(
             PrerequisiteProcessState.Current,
             _availabilityPolicy,
             JTF,
             RunOnMainThreadAsync,
             this);
+        cmServiceProvider?.GetService<RustStartupService>()?.Configure(StartRustAsync, JTF);
     }
 
-    protected override async Task OnAfterPackageLoadedAsync(CancellationToken cancellationToken)
+    protected override void Dispose(bool disposing)
     {
-        await base.OnAfterPackageLoadedAsync(cancellationToken);
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (disposing)
+        {
+            _formatOnSave?.Dispose();
+        }
 
+        base.Dispose(disposing);
+    }
+
+    private async Task<Options> StartRustAsync()
+    {
         var prerequisiteResult = await PrerequisiteProcessState.Current.GetOrEvaluateAsync(
             _preReqs.EvaluateAsync,
-            cancellationToken);
-        await _startupCoordinator.RunAsync(prerequisiteResult, cancellationToken);
+            DisposalToken);
+        await _startupCoordinator.RunAsync(prerequisiteResult, DisposalToken);
+        return prerequisiteResult.IsSuccess ? await Options.GetLiveInstanceAsync() : new Options();
     }
 
     private static async Task RunOnMainThreadAsync(

@@ -81,6 +81,7 @@
     <Compile Include="Infrastructure\PrerequisiteEvaluator.cs" />
     <Compile Include="Infrastructure\PrerequisiteFailurePrompt.cs" />
     <Compile Include="Infrastructure\PrerequisiteAvailabilityPolicy.cs" />
+    <Compile Include="Infrastructure\RustStartupService.cs" />
     <Compile Include="Infrastructure\PrerequisiteProcessState.cs" />
     <Compile Include="Infrastructure\PrerequisiteStartupCoordinator.cs" />
     <Compile Include="Infrastructure\PrerequisiteSuspensionNotification.cs" />
@@ -94,6 +95,9 @@
     <Compile Include="Editor\FileContextProvider.cs" />
     <Compile Include="Editor\FileScanner.cs" />
     <Compile Include="LanguageService\LanguageClient.cs" />
+    <Compile Include="LanguageService\DiagnosticMiddleLayer.cs" />
+    <Compile Include="LanguageService\RustDocumentFormatter.cs" />
+    <Compile Include="LanguageService\FormatOnSaveService.cs" />
     <Compile Include="Infrastructure\OutputWindowLoggerProvider.cs" />
     <Compile Include="Infrastructure\VsixLoggerFactory.cs" />
     <Compile Include="Editor\FileScannerFactory.cs" />
@@ -116,15 +120,15 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\external\rust-analyzer.exe">
-      <Link>2026-08-31\rust-analyzer.exe</Link>
+      <Link>2026-12-07\rust-analyzer.exe</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="..\external\rust_analyzer.pdb">
-      <Link>2026-08-31\rust_analyzer.pdb</Link>
+      <Link>2026-12-07\rust_analyzer.pdb</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="..\external\rust-analyzer.provenance.json">
-      <Link>2026-08-31\rust-analyzer.provenance.json</Link>
+      <Link>2026-12-07\rust-analyzer.provenance.json</Link>
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="languages.pkgdef">

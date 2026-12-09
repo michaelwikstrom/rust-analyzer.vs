@@ -39,6 +39,7 @@ public class LanguageClient : ILanguageClient, ILanguageClientCustomMessage2, ID
     private PathEx _serverPath;
     private bool _stopped;
     private Task _stopping;
+    private Options _options;
 
     public LanguageClient()
         : this(RustAnalyzerPackage.JTF)
@@ -77,6 +78,9 @@ public class LanguageClient : ILanguageClient, ILanguageClientCustomMessage2, ID
     [Import]
     public PrerequisiteAvailabilityPolicy AvailabilityPolicy { get; set; }
 
+    [Import]
+    public RustStartupService Startup { get; set; }
+
     public JsonRpc Rpc { get; set; }
 
     public string Name => "Rust Language Extension";
@@ -89,11 +93,15 @@ public class LanguageClient : ILanguageClient, ILanguageClientCustomMessage2, ID
         }
     }
 
-    public object InitializationOptions => null;
+    public object InitializationOptions => new
+    {
+        checkOnSave = true,
+        check = new { command = _options?.ClippyOnSave == false ? "check" : "clippy" },
+    };
 
     public IEnumerable<string> FilesToWatch => null;
 
-    public object MiddleLayer => null;
+    public object MiddleLayer { get; } = new DiagnosticMiddleLayer();
 
     public object CustomMessageTarget => null;
 
@@ -427,6 +435,11 @@ public class LanguageClient : ILanguageClient, ILanguageClientCustomMessage2, ID
         bool isReady;
         try
         {
+            if (Startup != null)
+            {
+                _options = await Startup.RequestAsync(_lifetimeToken);
+            }
+
             isReady = await AvailabilityPolicy.WaitForReadyAsync(
                 AutomaticRustPath.LanguageClientActivation,
                 _lifetimeToken);

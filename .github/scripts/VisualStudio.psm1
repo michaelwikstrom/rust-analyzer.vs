@@ -26,7 +26,7 @@ function Get-VisualStudioTool {
     )
 
     $vswhere = Get-VsWherePath
-    $json = (& $vswhere -all -products * -format json) -join [Environment]::NewLine
+    $json = (& $vswhere -all -prerelease -products * -format json) -join [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) {
         throw "vswhere.exe failed with exit code $LASTEXITCODE."
     }

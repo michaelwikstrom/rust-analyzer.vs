@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -24,11 +25,15 @@ namespace KS.RustAnalyzer.UnitTests.Infrastructure;
 [Trait("type", "UnitTests")]
 public sealed class RlsInstallerServiceTests
 {
-    private const string DownloadedRelease = "2026-09-07";
     private const string DownloadedVersion =
         "rust-analyzer 0.3.3034-standalone (2222222 2026-09-06)";
 
     private const string PreviousRelease = "2026-08-17";
+
+    private static readonly string DownloadedRelease = DateTime.ParseExact(
+        Constants.RlsLatestInPackageVersion,
+        "yyyy-MM-dd",
+        CultureInfo.InvariantCulture).AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task CurrentPackagedVersionUsesCheckAndCurrentEventsAsync()
