@@ -38,8 +38,6 @@ using Xunit;
 
 namespace KS.RustAnalyzer.UnitTests.Infrastructure;
 
-using ToolchainOperation = System.Func<KS.RustAnalyzer.TestAdapter.Common.IToolchainService, System.Func<KS.RustAnalyzer.TestAdapter.Common.BuildTargetInfo, KS.RustAnalyzer.TestAdapter.Common.BuildOutputSinks, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>>>;
-
 [Trait("type", "UnitTests")]
 public sealed class UserSurfaceAvailabilityTests
 {
@@ -49,6 +47,14 @@ public sealed class UserSurfaceAvailabilityTests
         var expectedCommands = new[]
         {
             typeof(BuildAllCommand),
+            typeof(CargoBuildCommand),
+            typeof(CargoCheckCommand),
+            typeof(CargoCheckGlobalCommand),
+            typeof(CargoCleanCommand),
+            typeof(CargoRunCommand),
+            typeof(CargoRunGlobalCommand),
+            typeof(CargoTestCommand),
+            typeof(CargoTestGlobalCommand),
             typeof(CargoClippyCommand),
             typeof(CargoFmtCommand),
             typeof(CleanAllCommand),
@@ -129,7 +135,7 @@ public sealed class UserSurfaceAvailabilityTests
         var commands = new ICommandSurface[]
         {
             new TestToolchainCommand<CargoClippyCommand>(fixture.State),
-            new TestBuildToolchainCommand(fixture.State),
+            new TestToolchainCommand<BuildAllCommand>(fixture.State),
         };
 
         foreach (var command in commands)
@@ -550,6 +556,7 @@ public sealed class UserSurfaceAvailabilityTests
                 (KS.RustAnalyzer.TestAdapter.Cargo.Workspace.Package)null);
         var workspace = new Mock<IWorkspace>(MockBehavior.Strict);
         workspace.SetupGet(value => value.JTF).Returns(fixture.Context.Factory);
+        workspace.SetupGet(value => value.Location).Returns(@"C:\workspace");
         workspace.Setup(value => value.GetService(typeof(IMetadataService)))
             .Returns(metadata.Object);
         var provider = new DebugLaunchTargetProvider
@@ -648,8 +655,7 @@ public sealed class UserSurfaceAvailabilityTests
             {
                 var definition = baseType.GetGenericTypeDefinition();
                 if (definition == typeof(BaseRustAnalyzerCommand<>) ||
-                    definition == typeof(BaseToolchainCommand<>) ||
-                    definition == typeof(BaseBuildToolChainCommand<>))
+                    definition == typeof(BaseToolchainCommand<>))
                 {
                     return true;
                 }
@@ -804,8 +810,7 @@ public sealed class UserSurfaceAvailabilityTests
 
         public int ReadyStatusQueries { get; private set; }
 
-        protected override ToolchainOperation Operation =>
-            throw new NotSupportedException();
+        protected override string Verb => "clippy";
 
         public Task InvokeAsync()
         {
@@ -827,62 +832,6 @@ public sealed class UserSurfaceAvailabilityTests
         {
             Executions++;
             return Task.CompletedTask;
-        }
-
-        protected override string GetOptions(Options opts)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    private sealed class TestBuildToolchainCommand :
-        BaseBuildToolChainCommand<TestBuildToolchainCommand>,
-        ICommandSurface
-    {
-        public TestBuildToolchainCommand()
-            : this(PrerequisiteProcessState.Current)
-        {
-        }
-
-        public TestBuildToolchainCommand(
-            PrerequisiteProcessState prerequisiteState)
-            : base(prerequisiteState)
-        {
-            Command = CreateMenuCommand();
-        }
-
-        public int Executions { get; private set; }
-
-        public int ReadyStatusQueries { get; private set; }
-
-        protected override ToolchainOperation Operation =>
-            throw new NotSupportedException();
-
-        public Task InvokeAsync()
-        {
-            return ExecuteAsync(null);
-        }
-
-        public void QueryStatus()
-        {
-            BeforeQueryStatus(EventArgs.Empty);
-        }
-
-        protected override void BeforeQueryStatusReady(EventArgs e)
-        {
-            ReadyStatusQueries++;
-            Command.Visible = Command.Enabled = Command.Supported = true;
-        }
-
-        protected override Task ExecuteReadyAsync(OleMenuCmdEventArgs e)
-        {
-            Executions++;
-            return Task.CompletedTask;
-        }
-
-        protected override string GetOptions(Options opts)
-        {
-            throw new NotSupportedException();
         }
     }
 

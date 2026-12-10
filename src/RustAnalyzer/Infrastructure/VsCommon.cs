@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Community.VisualStudio.Toolkit;
 using KS.RustAnalyzer.TestAdapter.Common;
@@ -62,7 +65,7 @@ public static class VsCommon
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (ErrorHandler.Succeeded(item.pHier.GetCanonicalName(item.itemid, out var name)))
+        if (item.pHier != null && ErrorHandler.Succeeded(item.pHier.GetCanonicalName(item.itemid, out var name)))
         {
             return name;
         }
@@ -83,11 +86,11 @@ public static class VsCommon
         {
             ErrorHandler.ThrowOnFailure(monitorSelection.GetCurrentSelection(out hierarchyPtr, out var selectionItemId, out var multiItemSelect, out selectionContainer));
 
-            if (selectionItemId != VSConstants.VSITEMID_NIL && hierarchyPtr != IntPtr.Zero)
+            if (selectionItemId != VSConstants.VSITEMID_NIL)
             {
-                var hierarchy = Marshal.GetObjectForIUnknown(hierarchyPtr) as IVsHierarchy;
+                var hierarchy = hierarchyPtr == IntPtr.Zero ? null : Marshal.GetObjectForIUnknown(hierarchyPtr) as IVsHierarchy;
 
-                if (selectionItemId != VSConstants.VSITEMID_SELECTION)
+                if (selectionItemId != VSConstants.VSITEMID_SELECTION && hierarchy != null)
                 {
                     yield return new VSITEMSELECTION() { itemid = selectionItemId, pHier = hierarchy };
                 }
@@ -100,7 +103,7 @@ public static class VsCommon
 
                     foreach (var vsItemSelection in vsItemSelections)
                     {
-                        yield return new VSITEMSELECTION() { itemid = vsItemSelection.itemid, pHier = hierarchy };
+                        yield return new VSITEMSELECTION() { itemid = vsItemSelection.itemid, pHier = vsItemSelection.pHier ?? hierarchy };
                     }
                 }
             }
@@ -130,6 +133,101 @@ public static class VsCommon
         var projCfgSvc = @this.GetService<IProjectConfigurationService>();
         var profile = projCfgSvc.GetActiveProjectBuildConfiguration(new ProjectTargetFileContext(manifestPath));
         return profile;
+    }
+
+    public static async Task<string[]> GetSolutionCargoRootsAsync(IVsSolution solution, CancellationToken ct)
+    {
+        await RustAnalyzerPackage.JTF.SwitchToMainThreadAsync(ct);
+        solution.GetSolutionInfo(out var directory, out _, out _);
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(directory) && File.Exists(Path.Combine(directory, "Cargo.toml")))
+        {
+            roots.Add(directory);
+        }
+
+        var type = Guid.Empty;
+        if (ErrorHandler.Succeeded(solution.GetProjectEnum((uint)__VSENUMPROJFLAGS.EPF_LOADEDINSOLUTION, ref type, out var projects)))
+        {
+            var hierarchy = new IVsHierarchy[1];
+            while (projects.Next(1, hierarchy, out var fetched) == VSConstants.S_OK && fetched == 1)
+            {
+                if (ErrorHandler.Succeeded(hierarchy[0].GetCanonicalName(VSConstants.VSITEMID_ROOT, out var project)) && File.Exists(project))
+                {
+                    AddContainingCargoRoot(project, roots);
+                }
+
+                var items = new Stack<uint>();
+                var visited = new HashSet<uint>();
+                items.Push(VSConstants.VSITEMID_ROOT);
+                while (items.Count != 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var item = items.Pop();
+                    if (!visited.Add(item))
+                    {
+                        continue;
+                    }
+
+                    if (ErrorHandler.Succeeded(hierarchy[0].GetCanonicalName(item, out var file)) && !string.IsNullOrEmpty(file) &&
+                        (Path.GetExtension(file).Equals(".rs", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(file).Equals("Cargo.toml", StringComparison.OrdinalIgnoreCase)) && File.Exists(file))
+                    {
+                        AddContainingCargoRoot(file, roots);
+                    }
+
+                    AddItem(hierarchy[0], item, __VSHPROPID.VSHPROPID_FirstChild, items);
+                    if (item != VSConstants.VSITEMID_ROOT)
+                    {
+                        AddItem(hierarchy[0], item, __VSHPROPID.VSHPROPID_NextSibling, items);
+                    }
+
+                    if (visited.Count % 256 == 0)
+                    {
+                        await Task.Yield();
+                        await RustAnalyzerPackage.JTF.SwitchToMainThreadAsync(ct);
+                    }
+                }
+            }
+        }
+
+        return roots.ToArray();
+    }
+
+    public static string FindContainingCargoManifest(string path)
+    {
+        for (var directory = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
+             directory != null;
+             directory = Path.GetDirectoryName(directory))
+        {
+            var manifest = Path.Combine(directory, "Cargo.toml");
+            if (File.Exists(manifest))
+            {
+                return manifest;
+            }
+        }
+
+        return null;
+    }
+
+    private static void AddContainingCargoRoot(string file, HashSet<string> roots)
+    {
+        var manifest = FindContainingCargoManifest(file);
+        if (manifest != null)
+        {
+            roots.Add(Path.GetDirectoryName(manifest));
+        }
+    }
+
+    private static void AddItem(IVsHierarchy hierarchy, uint item, __VSHPROPID property, Stack<uint> pending)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (ErrorHandler.Succeeded(hierarchy.GetProperty(item, (int)property, out var value)) && value != null)
+        {
+            var child = unchecked((uint)Convert.ToInt64(value));
+            if (child != VSConstants.VSITEMID_NIL)
+            {
+                pending.Push(child);
+            }
+        }
     }
 
     private static string AddPrefixToMessage(this string @this) => $"[{Vsix.Name} v{Vsix.Version}]\n\n{@this}";

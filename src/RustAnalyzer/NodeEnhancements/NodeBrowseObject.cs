@@ -67,7 +67,7 @@ public class NodeBrowseObject : INotifyPropertyChanged
 
     [Category(SettingsInfo.KindTest)]
     [DisplayName("Execution arguments")]
-    [Description("Additional arguments passed test executable test in addition to --format json --report-time. Overrides Tools > Options > rust-analyzer.vs. Check 'cargo help test' for more information. Example: --exclude-should-panic")]
+    [Description("Additional arguments for stable Rust libtest execution. Overrides the default in Tools > Options. Supported example: --include-ignored. Visual Studio controls exact test selection and result reporting.")]
     public string AdditionalTestExecutionArguments
     {
         get => GetPropertyValue();

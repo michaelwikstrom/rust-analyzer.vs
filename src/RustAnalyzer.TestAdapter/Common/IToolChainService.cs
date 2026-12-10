@@ -12,13 +12,19 @@ public interface IToolchainService
 
     Task<bool> BuildAsync(BuildTargetInfo bti, BuildOutputSinks bos, CancellationToken ct);
 
+    Task<PathEx?> BuildExecutableAsync(Workspace.Target target, string[] arguments, IBuildOutputSink outputPane, CancellationToken ct);
+
     Task<bool> CleanAsync(BuildTargetInfo bti, BuildOutputSinks bos, CancellationToken ct);
 
     Task<bool> RunClippyAsync(BuildTargetInfo bti, BuildOutputSinks bos, CancellationToken ct);
 
     Task<bool> RunFmtAsync(BuildTargetInfo bti, BuildOutputSinks bos, CancellationToken ct);
 
+    Task<bool> RunCargoCommandAsync(string verb, PathEx manifestPath, string[] arguments, IBuildOutputSink outputPane, CancellationToken ct);
+
     Task<Workspace> GetWorkspaceAsync(PathEx manifestPath, CancellationToken ct);
+
+    Task<Workspace> GetWorkspaceAsync(PathEx manifestPath, string toolchain, CancellationToken ct);
 
     /// <summary>
     /// NOTE: This is shameful. Cannot pull in IAsyncEnumerable without getting into dependency hell.

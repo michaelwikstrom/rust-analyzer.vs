@@ -1,23 +1,15 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
 using KS.RustAnalyzer.Infrastructure;
 using KS.RustAnalyzer.TestAdapter.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.ComponentModelHost;
 using Microsoft.VisualStudio.Shell;
-using Microsoft.VisualStudio.Workspace;
 using Microsoft.VisualStudio.Workspace.VSIntegration.Contracts;
 using MelLogger = Microsoft.Extensions.Logging.ILogger;
 using ShellInterop = Microsoft.VisualStudio.Shell.Interop;
-using WorkspaceBuildMessage = Microsoft.VisualStudio.Workspace.Build.BuildMessage;
 
 namespace KS.RustAnalyzer.Shell;
-
-using ToolchainOperation = System.Func<KS.RustAnalyzer.TestAdapter.Common.IToolchainService, System.Func<KS.RustAnalyzer.TestAdapter.Common.BuildTargetInfo, KS.RustAnalyzer.TestAdapter.Common.BuildOutputSinks, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>>>;
 
 public sealed class CmdServices
 {
@@ -28,7 +20,6 @@ public sealed class CmdServices
     private ShellInterop.IVsDebugger _debugger;
     private ShellInterop.IVsUIShell _vsUIShell;
     private IToolchainService _toolchainService;
-    private ISettingsService _settingsService;
     private IBuildOutputSink _buildOutputSink;
     private IVsFolderWorkspaceService _folderWorkspaceService;
 
@@ -51,38 +42,7 @@ public sealed class CmdServices
 
     public IToolchainService ToolchainService => _toolchainService ??= Mef?.GetService<IToolchainService>();
 
-    public ISettingsService SettingsService => _settingsService ??= FolderWorkspaceService?.CurrentWorkspace?.GetService<ISettingsService>();
-
     public IVsFolderWorkspaceService FolderWorkspaceService => _folderWorkspaceService ??= Mef?.GetService<IVsFolderWorkspaceService>();
-
-    private readonly IMapper _buildMessageMapper = new MapperConfiguration(cfg => cfg.CreateMap<DetailedBuildMessage, WorkspaceBuildMessage>()).CreateMapper();
-
-    public async Task ExecuteToolchainOperationAsync(ToolchainOperation op, PathEx manifestPath, Func<Options, string> getOpts)
-    {
-        var profile = Mef.GetProfile(manifestPath);
-        var opts = await Options.GetLiveInstanceAsync();
-
-        var bms = await FolderWorkspaceService.CurrentWorkspace.GetBuildMessageServiceAsync();
-        await op(ToolchainService)(
-            new BuildTargetInfo
-            {
-                ManifestPath = manifestPath,
-                AdditionalBuildArgs = getOpts(opts),
-                Profile = profile,
-                WorkspaceRoot = manifestPath.GetDirectoryName(),
-            },
-            new BuildOutputSinks { OutputSink = BuildOutputSink, BuildActionProgressReporter = bm => bms.ReportBuildMessages(new[] { _buildMessageMapper.Map<WorkspaceBuildMessage>(bm) }) },
-            default);
-    }
-
-    public IEnumerable<PathEx> GetSelectedItems()
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        return VsCommon.GetSelectedItems()
-            .Select(si => (PathEx?)si.GetFullName())
-            .Where(p => p.HasValue).Select(p => p.Value);
-    }
 
     public PathEx GetWorkspaceRoot()
     {

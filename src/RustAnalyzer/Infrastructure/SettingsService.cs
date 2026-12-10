@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
+using System.Linq;
 using System.Threading.Tasks;
 using KS.RustAnalyzer.TestAdapter.Common;
 using Microsoft.Extensions.Logging;
@@ -12,6 +14,8 @@ namespace KS.RustAnalyzer.Infrastructure;
 public interface ISettingsService
 {
     string GetRaw(string type, PathEx fullItemPath);
+
+    IEnumerable<string> GetBuildArgumentOverrides();
 
     Task<string> GetAsync(string type, PathEx fullItemPath);
 
@@ -89,6 +93,24 @@ public sealed class SettingsService : ISettingsService
         return SettingsInfo.Store[type].Getter(value);
     }
 
+    public IEnumerable<string> GetBuildArgumentOverrides()
+    {
+        var settings = _settingsManager?.GetAggregatedSettings(SettingsTypes.Generic);
+        if (settings == null)
+        {
+            yield break;
+        }
+
+        var prefix = GetKeyPrefix(SettingsInfo.TypeAdditionalBuildArguments);
+        foreach (var key in settings.GetKeys().Where(key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (settings.GetProperty(key, out string value) == WorkspaceSettingsResult.Success && !string.IsNullOrWhiteSpace(value))
+            {
+                yield return value;
+            }
+        }
+    }
+
     public async Task SetAsync(string type, PathEx fullItemPath, string value)
     {
         if (_settingsManager == null)
@@ -114,9 +136,10 @@ public sealed class SettingsService : ISettingsService
 
     private string CreateKeyName(string type, PathEx fullItemPath)
     {
-        var kind = SettingsInfo.Store[type].Kind;
         var relItemPath = _location.MakeRelativePath(fullItemPath);
 
-        return $"{Vsix.Name}-{kind}-{type}-{relItemPath}";
+        return GetKeyPrefix(type) + relItemPath;
     }
+
+    private static string GetKeyPrefix(string type) => $"{Vsix.Name}-{SettingsInfo.Store[type].Kind}-{type}-";
 }

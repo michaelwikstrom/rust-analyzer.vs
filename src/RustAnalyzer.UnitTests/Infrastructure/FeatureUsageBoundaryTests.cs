@@ -93,13 +93,14 @@ public sealed class FeatureUsageBoundaryTests
         var workspace = new Mock<IWorkspace>();
         workspace.Setup(value => value.GetService(typeof(IMetadataService)))
             .Returns(metadata.Object);
-        var configuration = new Mock<IPropertySettings>();
-        configuration.Setup(value => value.ContainsKey(LaunchConfigurationConstants.NoDebugKey))
-            .Returns(noDebug);
-        configuration.Setup(value => value.ContainsKey(LaunchConfigurationConstants.ProgramKey))
-            .Returns(true);
-        configuration.Setup(value => value[LaunchConfigurationConstants.ProgramKey])
-            .Returns("program");
+        workspace.SetupGet(value => value.Location).Returns(@"C:\workspace");
+        workspace.SetupGet(value => value.JTF).Returns(context.Factory);
+        var configuration = new PropertySettings
+        {
+            [LaunchConfigurationConstants.NoDebugKey] = noDebug,
+            [LaunchConfigurationConstants.ProgramKey] = @"C:\workspace\Cargo.toml",
+            [LaunchConfigurationConstants.NameKey] = "[bin: sample] sample.exe",
+        };
         var provider = new DebugLaunchTargetProvider
         {
             AvailabilityPolicy = new PrerequisiteAvailabilityPolicy(
@@ -108,24 +109,9 @@ public sealed class FeatureUsageBoundaryTests
             LoggerFactory = loggerFactory,
             UsageTelemetry = telemetry,
         };
-        var method = typeof(DebugLaunchTargetProvider).GetMethod(
-            "LaunchDebugTargetAsync",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        method.Should().NotBeNull();
-        var launch = (Task)method.Invoke(
-            provider,
-            new object[]
-            {
-                workspace.Object,
-                null,
-                new DebugLaunchTargetProvider.LaunchConfigWrapper(
-                configuration.Object,
-                Mock.Of<ILogger>()),
-                CancellationToken.None,
-            });
-
-        (await ((Func<Task>)(async () => await launch))
-                .Should().ThrowAsync<InvalidOperationException>())
+        Action launch = () => provider.LaunchDebugTarget(
+            workspace.Object, null, new DebugLaunchActionContext(configuration, provider, null, null));
+        launch.Should().Throw<InvalidOperationException>()
             .Which.Should().BeSameAs(expected);
         telemetry.Events.Should().ContainSingle()
             .Which.Should().Match<(UsageOperation Operation, UsageOutcome Outcome, TimeSpan Duration)>(

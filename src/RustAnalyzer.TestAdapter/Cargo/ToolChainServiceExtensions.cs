@@ -58,11 +58,23 @@ public static class ToolchainServiceExtensions
     public static PathEx GetRustupSettingsPath() =>
         GetRustupPath().GetDirectoryName().GetDirectoryName().GetDirectoryName() + ".rustup" + Constants.RustupSettingsFileName;
 
-    public static async Task<(PathEx Bin, PathEx Lib)> GetBinAndLibPathsAsync(PathEx workingDirectory, CancellationToken ct)
+    public static Task<(PathEx Bin, PathEx Lib)> GetBinAndLibPathsAsync(PathEx workingDirectory, CancellationToken ct)
+        => GetBinAndLibPathsAsync(workingDirectory, null, ct);
+
+    public static async Task<(PathEx Bin, PathEx Lib)> GetBinAndLibPathsAsync(PathEx workingDirectory, string toolchain, CancellationToken ct)
     {
-        var sysroot = (PathEx)await GetCommandOutputSingleLine("test", "--print sysroot", workingDirectory, ct);
-        var targetLibDir = (PathEx)await GetCommandOutputSingleLine("test", "--print target-libdir", workingDirectory, ct);
-        return (sysroot + "bin", targetLibDir);
+        async Task<PathEx> ReadRustcPathAsync(string property)
+        {
+            using var process = ProcessRunner.Run("rustc.exe", new[] { toolchain, "--print", property }, workingDirectory, null, ct);
+            if (await process != 0)
+            {
+                throw new InvalidOperationException("Rust could not locate the selected toolchain's runtime directories.");
+            }
+
+            return (PathEx)process.StandardOutputLines.Single();
+        }
+
+        return (await ReadRustcPathAsync("sysroot") + "bin", await ReadRustcPathAsync("target-libdir"));
     }
 
     public abstract class RustupShowOutput
@@ -258,7 +270,8 @@ public static class ToolchainServiceExtensions
     public static async Task<string[]> GetCommandOutput(string opName, string args, PathEx workingDirectory, CancellationToken ct)
     {
         var toolName = OpNameToToolNameMapper[opName];
-        using var proc = ProcessRunner.Run("cmd.exe", new[] { "/c", $"{toolName} {args}" }, workingDirectory, ImmutableDictionary<string, string>.Empty, ct);
+        var command = ProcessRunner.GetArguments(new[] { "/c", $"{toolName} {args}" }, quoteArgs: true);
+        using var proc = ProcessRunner.Run("cmd.exe", new[] { command }, workingDirectory, null, false, null, quoteArgs: false, cancellationToken: ct);
 
         var ec = await proc;
         var output = proc.StandardOutputLines.Concat(proc.StandardErrorLines).ToArray();

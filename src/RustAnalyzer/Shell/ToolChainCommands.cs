@@ -1,17 +1,11 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Community.VisualStudio.Toolkit;
 using EnsureThat;
 using KS.RustAnalyzer.Infrastructure;
-using KS.RustAnalyzer.TestAdapter;
-using KS.RustAnalyzer.TestAdapter.Cargo;
-using KS.RustAnalyzer.TestAdapter.Common;
 using Microsoft.VisualStudio.Shell;
 
 namespace KS.RustAnalyzer.Shell;
-
-using ToolchainOperation = System.Func<KS.RustAnalyzer.TestAdapter.Common.IToolchainService, System.Func<KS.RustAnalyzer.TestAdapter.Common.BuildTargetInfo, KS.RustAnalyzer.TestAdapter.Common.BuildOutputSinks, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>>>;
 
 public abstract class BaseToolchainCommand<T> : BaseCommand<T>
     where T : class, new()
@@ -25,19 +19,12 @@ public abstract class BaseToolchainCommand<T> : BaseCommand<T>
 
     protected BaseToolchainCommand(PrerequisiteProcessState prerequisiteState)
     {
-        _prerequisiteState = EnsureArg.IsNotNull(
-            prerequisiteState,
-            nameof(prerequisiteState),
-            options => options.WithException(
-                new ArgumentNullException(nameof(prerequisiteState))));
-        CmdServices = new CmdServices(() => Package);
+        _prerequisiteState = EnsureArg.IsNotNull(prerequisiteState);
     }
 
-    public CmdServices CmdServices { get; }
+    protected abstract string Verb { get; }
 
-    protected abstract ToolchainOperation Operation { get; }
-
-    protected abstract string GetOptions(Options opts);
+    protected virtual bool ContextMenu => false;
 
     protected sealed override void BeforeQueryStatus(EventArgs e)
     {
@@ -47,8 +34,8 @@ public abstract class BaseToolchainCommand<T> : BaseCommand<T>
             return;
         }
 
-#pragma warning disable VSTHRD010
         Command.Supported = true;
+#pragma warning disable VSTHRD010
         BeforeQueryStatusReady(e);
 #pragma warning restore VSTHRD010
     }
@@ -56,174 +43,110 @@ public abstract class BaseToolchainCommand<T> : BaseCommand<T>
     protected virtual void BeforeQueryStatusReady(EventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-
-        var selectedItems = CmdServices.GetSelectedItems();
-        if (selectedItems.Count() != 1)
-        {
-            Command.Visible = Command.Enabled = false;
-            return;
-        }
-
-        var path = selectedItems.First();
-        Command.Visible = Command.Enabled = path.IsManifest() && path.FileExists();
+        var cargo = ((RustAnalyzerPackage)Package).CargoCommands;
+        Command.Visible = cargo?.HasContext(ContextMenu) == true;
+        Command.Enabled = Command.Visible && cargo.CanExecute;
     }
 
     protected sealed override Task ExecuteAsync(OleMenuCmdEventArgs e)
-    {
-        return !_prerequisiteState.IsAvailable
-            ? Task.CompletedTask
-            : ExecuteReadyAsync(e);
-    }
+        => _prerequisiteState.IsAvailable ? ExecuteReadyAsync(e) : Task.CompletedTask;
 
     protected virtual async Task ExecuteReadyAsync(OleMenuCmdEventArgs e)
     {
         await RustAnalyzerPackage.JTF.SwitchToMainThreadAsync();
-
-        if (!_prerequisiteState.IsAvailable)
+        if (_prerequisiteState.IsAvailable && ((RustAnalyzerPackage)Package).CargoCommands is { } cargo)
         {
-            return;
+            await cargo.ExecuteAsync(Verb, ContextMenu);
         }
-
-        var selectedPath = CmdServices.GetSelectedItems().FirstOrDefault();
-        await CmdServices.ExecuteToolchainOperationAsync(Operation, selectedPath, GetOptions);
     }
+}
+
+public abstract class CargoContextCommand<T> : BaseToolchainCommand<T>
+    where T : class, new()
+{
+    protected sealed override bool ContextMenu => true;
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoClippy)]
-public class CargoClippyCommand : BaseToolchainCommand<CargoClippyCommand>
+public sealed class CargoClippyCommand : CargoContextCommand<CargoClippyCommand>
 {
-    protected override ToolchainOperation Operation => its => its.RunClippyAsync;
-
-    protected override string GetOptions(Options opts) => opts.DefaultCargoClippyArgs;
+    protected override string Verb => "clippy";
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoFmt)]
-public class CargoFmtCommand : BaseToolchainCommand<CargoFmtCommand>
+public sealed class CargoFmtCommand : CargoContextCommand<CargoFmtCommand>
 {
-    protected override ToolchainOperation Operation => its => its.RunFmtAsync;
-
-    protected override string GetOptions(Options opts) => opts.DefaultCargoFmtArgs;
-}
-
-public abstract class BaseBuildToolChainCommand<T> : BaseCommand<T>
-    where T : class, new()
-{
-    private readonly PrerequisiteProcessState _prerequisiteState;
-
-    protected BaseBuildToolChainCommand()
-        : this(PrerequisiteProcessState.Current)
-    {
-    }
-
-    protected BaseBuildToolChainCommand(PrerequisiteProcessState prerequisiteState)
-    {
-        _prerequisiteState = EnsureArg.IsNotNull(
-            prerequisiteState,
-            nameof(prerequisiteState),
-            options => options.WithException(
-                new ArgumentNullException(nameof(prerequisiteState))));
-        CmdServices = new CmdServices(() => Package);
-    }
-
-    public CmdServices CmdServices { get; }
-
-    protected abstract ToolchainOperation Operation { get; }
-
-    protected abstract string GetOptions(Options opts);
-
-    protected sealed override void BeforeQueryStatus(EventArgs e)
-    {
-        if (!_prerequisiteState.IsAvailable)
-        {
-            Command.Visible = Command.Enabled = Command.Supported = false;
-            return;
-        }
-
-#pragma warning disable VSTHRD010
-        BeforeQueryStatusReady(e);
-#pragma warning restore VSTHRD010
-    }
-
-    protected virtual void BeforeQueryStatusReady(EventArgs e)
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        Command.Visible = Command.Enabled = Command.Supported = IsCommandActive();
-    }
-
-    protected sealed override Task ExecuteAsync(OleMenuCmdEventArgs e)
-    {
-        return !_prerequisiteState.IsAvailable
-            ? Task.CompletedTask
-            : ExecuteReadyAsync(e);
-    }
-
-    protected virtual async Task ExecuteReadyAsync(OleMenuCmdEventArgs e)
-    {
-        await RustAnalyzerPackage.JTF.SwitchToMainThreadAsync();
-
-        if (!_prerequisiteState.IsAvailable)
-        {
-            return;
-        }
-
-        var selectedPath = GetManifestPath();
-        await CmdServices.ExecuteToolchainOperationAsync(Operation, selectedPath, GetOptions);
-    }
-
-    protected PathEx GetManifestPath()
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        return CmdServices.GetWorkspaceRoot() + Constants.ManifestFileName2;
-    }
-
-    protected string GetToolArgsFromSettings(string argName)
-        => RustAnalyzerPackage.JTF.Run(
-            async () =>
-            {
-                await RustAnalyzerPackage.JTF.SwitchToMainThreadAsync();
-
-                return await CmdServices.SettingsService.GetAsync(argName, GetManifestPath());
-            });
-
-    private bool IsCommandActive()
-    {
-        ThreadHelper.ThrowIfNotOnUIThread();
-
-        var workspaceRoot = CmdServices.GetWorkspaceRoot();
-        return (workspaceRoot + Constants.ManifestFileName2).FileExists() && CmdServices.IsIdeInDesignMode();
-    }
+    protected override string Verb => "fmt";
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdBuildAll)]
-public class BuildAllCommand : BaseBuildToolChainCommand<BuildAllCommand>
+public sealed class BuildAllCommand : BaseToolchainCommand<BuildAllCommand>
 {
-    protected override ToolchainOperation Operation => its => its.BuildAsync;
-
-    protected override string GetOptions(Options opts) => GetToolArgsFromSettings(SettingsInfo.TypeAdditionalBuildArguments);
+    protected override string Verb => "build";
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCleanAll)]
-public class CleanAllCommand : BaseBuildToolChainCommand<CleanAllCommand>
+public sealed class CleanAllCommand : BaseToolchainCommand<CleanAllCommand>
 {
-    protected override ToolchainOperation Operation => its => its.CleanAsync;
-
-    protected override string GetOptions(Options opts) => string.Empty;
+    protected override string Verb => "clean";
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdClippyAll)]
-public class ClippyAll : BaseBuildToolChainCommand<ClippyAll>
+public sealed class ClippyAll : BaseToolchainCommand<ClippyAll>
 {
-    protected override ToolchainOperation Operation => its => its.RunClippyAsync;
-
-    protected override string GetOptions(Options opts) => opts.DefaultCargoClippyArgs;
+    protected override string Verb => "clippy";
 }
 
 [Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdFmtAll)]
-public class FmtAllCommand : BaseBuildToolChainCommand<FmtAllCommand>
+public sealed class FmtAllCommand : BaseToolchainCommand<FmtAllCommand>
 {
-    protected override ToolchainOperation Operation => its => its.RunFmtAsync;
+    protected override string Verb => "fmt";
+}
 
-    protected override string GetOptions(Options opts) => opts.DefaultCargoFmtArgs;
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoCheckGlobal)]
+public sealed class CargoCheckGlobalCommand : BaseToolchainCommand<CargoCheckGlobalCommand>
+{
+    protected override string Verb => "check";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoTestGlobal)]
+public sealed class CargoTestGlobalCommand : BaseToolchainCommand<CargoTestGlobalCommand>
+{
+    protected override string Verb => "test";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoRunGlobal)]
+public sealed class CargoRunGlobalCommand : BaseToolchainCommand<CargoRunGlobalCommand>
+{
+    protected override string Verb => "run";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoBuild)]
+public sealed class CargoBuildCommand : CargoContextCommand<CargoBuildCommand>
+{
+    protected override string Verb => "build";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoClean)]
+public sealed class CargoCleanCommand : CargoContextCommand<CargoCleanCommand>
+{
+    protected override string Verb => "clean";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoCheck)]
+public sealed class CargoCheckCommand : CargoContextCommand<CargoCheckCommand>
+{
+    protected override string Verb => "check";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoTest)]
+public sealed class CargoTestCommand : CargoContextCommand<CargoTestCommand>
+{
+    protected override string Verb => "test";
+}
+
+[Command(PackageGuids.guidRustAnalyzerPackageString, PackageIds.IdCargoRun)]
+public sealed class CargoRunCommand : CargoContextCommand<CargoRunCommand>
+{
+    protected override string Verb => "run";
 }

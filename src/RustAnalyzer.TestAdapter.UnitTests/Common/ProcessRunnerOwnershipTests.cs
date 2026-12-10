@@ -17,6 +17,41 @@ public sealed class ProcessRunnerOwnershipTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task ChildReceivesExactArgumentsAsync(bool quoteArgs)
+    {
+        var script = "foreach ($arg in ([Environment]::GetCommandLineArgs() | Select-Object -Skip 5)) { [Console]::WriteLine('arg:' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($arg))) }";
+        var scriptPath = Path.Combine(Path.GetTempPath(), "rust-argv-" + Guid.NewGuid().ToString("N") + ".ps1");
+        var prefix = new[] { "-NoProfile", "-NonInteractive", "-File", scriptPath, };
+        var expected = new[]
+        {
+            "+stable", "--manifest-path", @"C:\Cargo Workspace\Cargo.toml", "--",
+            string.Empty, "\"two words\"", "one\ttwo", " \t ", @"C:\Build Output\\",
+            "slashes\\\\\"quote", @"C:\plain\\", "last",
+        };
+        var raw = "+stable --manifest-path \"C:\\Cargo Workspace\\Cargo.toml\" -- \"\" \"\\\"two words\\\"\" \"one\ttwo\" \" \t \" " +
+            "\"C:\\Build Output\\\\\\\\\" \"slashes\\\\\\\\\\\"quote\" C:\\plain\\\\ last";
+        var arguments = quoteArgs ? prefix.Concat(expected)
+            : new[] { ProcessRunner.GetArguments(prefix, quoteArgs: true), raw, };
+        var shell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        File.WriteAllText(scriptPath, script);
+        try
+        {
+            using var process = ProcessRunner.Run(shell, arguments, Environment.CurrentDirectory, null, false, null, quoteArgs, cancellationToken: cancellation.Token);
+            var exitCode = await process;
+
+            exitCode.Should().Be(0, "the argument probe must run. Stderr was {0}", string.Join(Environment.NewLine, process.StandardErrorLines));
+            process.StandardOutputLines.Should().Equal(expected.Select(arg => "arg:" + Convert.ToBase64String(Encoding.Unicode.GetBytes(arg))));
+        }
+        finally
+        {
+            File.Delete(scriptPath);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task SilentDescendantIsContainedBeforeRootRunsAsync(bool cancel)
     {
         var directory = Path.Combine(Path.GetTempPath(), "rust-process-owner-" + Guid.NewGuid().ToString("N"));

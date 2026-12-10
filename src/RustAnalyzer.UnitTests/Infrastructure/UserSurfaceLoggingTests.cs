@@ -281,229 +281,294 @@ public sealed class UserSurfaceLoggingTests
             .Be(1);
     }
 
-    [Fact]
-    public async Task DebuggerLogsStructuredLaunchBranchesAndPreservesNotificationsAsync()
+    [Theory]
+    [InlineData("current")]
+    [InlineData("startup")]
+    [InlineData("vs-startup-absolute")]
+    [InlineData("vs-startup-relative")]
+    [InlineData("vs-startup-placeholder")]
+    [InlineData("vs-startup-named")]
+    [InlineData("vs-startup-ambiguous")]
+    [InlineData("vs-startup-peer-conflict")]
+    [InlineData("vs-startup-root-conflict")]
+    [InlineData("vs-startup-alias-conflict")]
+    [InlineData("vs-startup-unknown-path")]
+    [InlineData("typed-target")]
+    [InlineData("project-keys")]
+    [InlineData("explicit")]
+    [InlineData("ambiguous")]
+    [InlineData("virtual-root")]
+    [InlineData("conflicting")]
+    [InlineData("unknown-target")]
+    [InlineData("active")]
+    [InlineData("outside")]
+    [InlineData("managed")]
+    [InlineData("native-exe")]
+    [InlineData("native-source")]
+    [InlineData("failed-build")]
+    public async Task DebuggerResolvesNativeOpenFolderContextAsync(string scenario)
     {
         using var readiness = await ReadyFixture.CreateAsync();
-        using var provider = new RecordingLoggerProvider();
-        using var factory = new LoggerFactory(new[] { provider, });
-        var notifications =
-            new ConcurrentQueue<(string Message, string Diagnostic)>();
-        var fileExists = false;
-        var binPathQueries = 0;
-        var launches = 0;
-        var debugProvider = CreateDebugProvider(
-            _ => fileExists,
-            (message, diagnostic) =>
-            {
-                notifications.Enqueue((message, diagnostic));
-                return Task.CompletedTask;
-            },
-            (_, _) =>
-            {
-                binPathQueries++;
-                return Task.FromResult(((PathEx)@"C:\bin", (PathEx)@"C:\lib"));
-            },
-            (_, _) => launches++);
-        debugProvider.LoggerFactory = factory;
-        var telemetry = new RecordingFeatureUsageTelemetry();
-        debugProvider.UsageTelemetry = telemetry;
-        debugProvider.AvailabilityPolicy = readiness.Policy;
-
-        var model = new WorkspaceModel
+        using var log = new RecordingLoggerProvider();
+        using var factory = new LoggerFactory(new[] { log, });
+        var vsStartup = scenario.StartsWith("vs-startup-", StringComparison.Ordinal);
+        var unresolved = scenario is "ambiguous" or "virtual-root" or "conflicting" or "unknown-target" or "outside"
+            or "vs-startup-ambiguous" or "vs-startup-peer-conflict" or "vs-startup-root-conflict"
+            or "vs-startup-alias-conflict" or "vs-startup-unknown-path";
+        const string root = @"C:\workspace";
+        var model = new WorkspaceModel { TargetDirectory = (PathEx)@"C:\workspace\target", WorkspaceRoot = (PathEx)root, };
+        var first = AddPackage("first");
+        var second = AddPackage("second");
+        var virtualRoot = new WorkspaceModel.Package
         {
-            TargetDirectory = (PathEx)@"C:\workspace\target",
-            WorkspaceRoot = (PathEx)@"C:\workspace",
-        };
-        var package = new WorkspaceModel.Package
-        {
+            Name = scenario == "vs-startup-root-conflict" ? "root" : WorkspaceModel.Package.RootPackageName,
             ManifestPath = (PathEx)@"C:\workspace\Cargo.toml",
-            Name = "sample",
         };
-        model.Packages.Add(package);
-        var target = new WorkspaceModel.Target
+        model.Packages.Add(virtualRoot);
+        var other = new WorkspaceModel.Target
         {
             CrateTypes = new[] { WorkspaceModel.CrateType.Bin, },
             Kinds = new[] { WorkspaceModel.Kind.Bin, },
-            Name = "sample",
-            SourcePath = (PathEx)@"C:\workspace\src\main.rs",
+            Name = "other",
+            SourcePath = (PathEx)@"C:\workspace\second\src\bin\other.rs",
         };
-        var metadata = new Mock<IMetadataService>();
-        metadata.Setup(
-                value => value.GetContainingPackageAsync(
-                    It.IsAny<PathEx>(),
-                    It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => package);
-        var configuration = new Mock<IPropertySettings>();
-        var targetName = "missing target";
-        configuration.Setup(
-                value => value.ContainsKey(
-                    LaunchConfigurationConstants.ProgramKey))
-            .Returns(true);
-        configuration.Setup(
-                value => value.ContainsKey(
-                    LaunchConfigurationConstants.NameKey))
-            .Returns(true);
-        configuration.Setup(
-                value => value.ContainsKey(
-                    LaunchConfigurationConstants.ProjectKey))
-            .Returns(true);
-        configuration.SetupGet(value => value.Count).Returns(3);
-        configuration.Setup(
-                value => value[
-                    LaunchConfigurationConstants.ProgramKey])
-            .Returns("program");
-        configuration.Setup(
-                value => value[
-                    LaunchConfigurationConstants.NameKey])
-            .Returns(() => targetName);
-        configuration.Setup(
-                value => value[
-                    LaunchConfigurationConstants.ProjectKey])
-            .Returns("project");
+        if (scenario is "current" or "typed-target" or "project-keys" or "ambiguous" or "unknown-target" or "vs-startup-named" or "vs-startup-ambiguous")
+        {
+            second.Parent.Targets.Add(other);
+        }
+
         var settings = new Mock<ISettingsService>();
-        settings.Setup(
-                value => value.GetAsync(
-                    It.IsAny<string>(),
-                    It.IsAny<PathEx>()))
-            .ReturnsAsync(string.Empty);
-        var projectConfiguration =
-            new Mock<IProjectConfigurationService>();
-        projectConfiguration.Setup(
-                value => value.GetActiveProjectBuildConfiguration(
-                    It.IsAny<ProjectTargetFileContext>()))
-            .Returns("dev");
+        settings.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<PathEx>())).ReturnsAsync(string.Empty);
+        settings.Setup(value => value.GetAsync(SettingsInfo.TypeAdditionalBuildArguments, second.Parent.ManifestPath))
+            .ReturnsAsync("--features local");
+        settings.Setup(value => value.GetAsync(SettingsInfo.TypeDebuggerEnvironment, second.Parent.ManifestPath))
+            .ReturnsAsync("FROM_SETTINGS=local\0\0");
+        var metadata = new Mock<IMetadataService>(MockBehavior.Strict);
+        foreach (var target in new[] { first, second, })
+        {
+            foreach (var path in new[] { target.Parent.ManifestPath, target.SourcePath, })
+            {
+                metadata.Setup(value => value.GetContainingPackageAsync(path, It.IsAny<CancellationToken>()))
+                    .ReturnsAsync(target.Parent);
+            }
+        }
+
+        metadata.Setup(value => value.GetContainingPackageAsync(virtualRoot.ManifestPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(virtualRoot);
+        var projectConfiguration = new Mock<IProjectConfigurationService>();
+        projectConfiguration.Setup(value => value.GetActiveProjectBuildConfiguration(It.IsAny<ProjectTargetFileContext>())).Returns("Release");
         var workspace = new Mock<IWorkspace>();
-        workspace.Setup(value => value.GetService(typeof(IMetadataService)))
-            .Returns(metadata.Object);
-        workspace.Setup(
-                value => value.GetService(
-                    typeof(IProjectConfigurationService)))
-            .Returns(projectConfiguration.Object);
-        workspace.Setup(value => value.GetService(typeof(ISettingsService)))
-            .Returns(settings.Object);
-        workspace.SetupGet(value => value.JTF)
-            .Returns(readiness.Context.Factory);
-        var launchContext = new DebugLaunchActionContext(
-            configuration.Object,
-            debugProvider,
-            null,
-            null);
+        workspace.SetupGet(value => value.Location).Returns(root);
+        workspace.SetupGet(value => value.JTF).Returns(readiness.Context.Factory);
+        workspace.Setup(value => value.GetService(typeof(IMetadataService))).Returns(metadata.Object);
+        workspace.Setup(value => value.GetService(typeof(IProjectConfigurationService))).Returns(projectConfiguration.Object);
+        workspace.Setup(value => value.GetService(typeof(ISettingsService))).Returns(settings.Object);
 
-        debugProvider.LaunchDebugTarget(
-            workspace.Object,
-            null,
-            launchContext);
+        var cargo = new Mock<IToolchainService>(MockBehavior.Strict);
+        var output = Mock.Of<IBuildOutputSink>();
+        var artifact = (PathEx)@"C:\other-artifacts\x86_64-pc-windows-msvc\release\second.exe";
+        string[] buildArguments = null;
+        cargo.Setup(value => value.BuildExecutableAsync(second, It.IsAny<string[]>(), output, It.IsAny<CancellationToken>()))
+            .Callback<WorkspaceModel.Target, string[], IBuildOutputSink, CancellationToken>((_, args, _, _) => buildArguments = args)
+            .ReturnsAsync(scenario == "failed-build" ? (PathEx?)null : artifact);
+        var notifications = new List<string>();
+        var launches = new List<VsDebugTargetInfo>();
+        var debugger = CreateDebugProvider(
+            path => path == (string)artifact || path == (string)second.GetPath("release") ||
+                (scenario == "vs-startup-root-conflict" && path == (string)virtualRoot.ManifestPath),
+            (message, diagnostic) =>
+            {
+                notifications.Add(message + " " + diagnostic);
+                return Task.CompletedTask;
+            },
+            (_, _) => Task.FromResult(((PathEx)@"C:\bin", (PathEx)@"C:\lib")),
+            (_, info) => launches.Add(info));
+        debugger.LoggerFactory = factory;
+        debugger.UsageTelemetry = new RecordingFeatureUsageTelemetry();
+        debugger.AvailabilityPolicy = readiness.Policy;
+        debugger.CargoService = new Lazy<IToolchainService>(() => cargo.Object);
+        debugger.BuildOutput = output;
 
-        package.Targets.Add(target);
-        targetName = target.QualifiedTargetFileName;
-        debugProvider.LaunchDebugTarget(
-            workspace.Object,
-            null,
-            launchContext);
+        var properties = vsStartup
+            ? new PropertySettings
+            {
+                [LaunchConfigurationConstants.NameKey] = "sensitive display name",
+                [LaunchConfigurationConstants.ProjectKey] = scenario switch
+                {
+                    "vs-startup-absolute" => (string)root,
+                    "vs-startup-relative" => (string)virtualRoot.ManifestPath,
+                    "vs-startup-placeholder" or "vs-startup-root-conflict" => "Cargo.toml",
+                    "vs-startup-peer-conflict" => (string)first.Parent.ManifestPath,
+                    _ => @"second\Cargo.toml",
+                },
+                [LaunchConfigurationConstants.ProjectTargetKey] = scenario switch
+                {
+                    "vs-startup-relative" => "second/Cargo.toml",
+                    "vs-startup-placeholder" => "$" + "{debugInfo.fullTargetPath}",
+                    "vs-startup-named" => second.QualifiedTargetFileName,
+                    "vs-startup-unknown-path" => @"sensitive selector\Cargo.toml",
+                    _ => "Cargo.toml",
+                },
+                [LaunchConfigurationConstants.TargetKey] = scenario switch
+                {
+                    "vs-startup-absolute" => (string)second.Parent.ManifestPath,
+                    "vs-startup-alias-conflict" => (string)first.Parent.ManifestPath,
+                    _ => @".\second\Cargo.toml",
+                },
+            }
+            : new PropertySettings
+            {
+                [LaunchConfigurationConstants.TypeKey] = "default",
+                [LaunchConfigurationConstants.ArgsKey] = new[] { "sensitive launch value", "--flag", },
+                [LaunchConfigurationConstants.EnvKey] = new PropertySettings { ["F5_REGRESSION"] = "sensitive environment value" },
+                [LaunchConfigurationConstants.NoDebugKey] = false,
+            };
+        ProjectTargetFileContext fileContext = scenario switch
+        {
+            "current" => new ProjectTargetFileContext(@"second\src\main.rs"),
+            "typed-target" => new ProjectTargetFileContext(second.Parent.ManifestPath, second.GetPath("release")),
+            "vs-startup-relative" => new ProjectTargetFileContext(@".\second\Cargo.toml"),
+            "virtual-root" => new ProjectTargetFileContext(virtualRoot.ManifestPath),
+            "project-keys" or "active" or "outside" => null,
+            "conflicting" => new ProjectTargetFileContext(first.SourcePath),
+            "native-source" => new ProjectTargetFileContext(@"C:\workspace\native.cpp"),
+            _ => new ProjectTargetFileContext(second.Parent.ManifestPath),
+        };
+        switch (scenario)
+        {
+            case "current":
+                properties[LaunchConfigurationConstants.NameKey] = "Current Document";
+                properties[LaunchConfigurationConstants.ProgramKey] = "$" + "{debugInfo.fullTargetPath}";
+                break;
+            case "project-keys":
+                properties[LaunchConfigurationConstants.ProjectKey] = @"second\Cargo.toml";
+                properties[LaunchConfigurationConstants.ProjectTargetKey] = second.QualifiedTargetFileName;
+                properties[LaunchConfigurationConstants.CurrentDirKey] = @"C:\custom-cwd";
+                break;
+            case "explicit":
+                properties[LaunchConfigurationConstants.ProgramKey] = (string)second.Parent.ManifestPath;
+                properties[LaunchConfigurationConstants.NameKey] = second.QualifiedTargetFileName;
+                fileContext = new ProjectTargetFileContext(first.SourcePath);
+                break;
+            case "conflicting":
+                properties[LaunchConfigurationConstants.ProjectKey] = (string)second.Parent.ManifestPath;
+                break;
+            case "unknown-target":
+                properties[LaunchConfigurationConstants.ProjectTargetKey] = "missing";
+                break;
+            case "managed":
+                properties[LaunchConfigurationConstants.DebugTypeKey] = LaunchConfigurationConstants.ManagedOptionKey;
+                break;
+            case "native-exe":
+                properties[LaunchConfigurationConstants.ProgramKey] = @"C:\workspace\unrelated.exe";
+                break;
+        }
 
-        fileExists = true;
-        debugProvider.LaunchDebugTarget(
-            workspace.Object,
-            null,
-            launchContext);
+        var document = new Mock<EnvDTE.Document>();
+        document.SetupGet(value => value.FullName).Returns(scenario switch
+        {
+            "active" => second.SourcePath,
+            "outside" => (PathEx)@"C:\workspace-other\src\main.rs",
+            _ => first.SourcePath,
+        });
+        var dte = new Mock<EnvDTE.DTE>();
+        dte.SetupGet(value => value.ActiveDocument).Returns(document.Object);
+        var services = new Mock<IServiceProvider>();
+        services.Setup(value => value.GetService(typeof(SDTE))).Returns(dte.Object);
 
-        var expected = new InvalidOperationException("metadata failed");
-        metadata.Setup(
-                value => value.GetContainingPackageAsync(
-                    It.IsAny<PathEx>(),
-                    It.IsAny<CancellationToken>()))
-            .ThrowsAsync(expected);
-        ((Action)(() => debugProvider.LaunchDebugTarget(
-                workspace.Object,
-                null,
-                launchContext)))
-            .Should()
-            .Throw<InvalidOperationException>()
-            .Which.Should().BeSameAs(expected);
+        debugger.LaunchDebugTarget(workspace.Object, services.Object, new DebugLaunchActionContext(properties, debugger, fileContext, null));
 
-        configuration.Setup(
-                value => value.ContainsKey(
-                    LaunchConfigurationConstants.ProgramKey))
-            .Returns(false);
-        debugProvider.LaunchDebugTarget(
-            workspace.Object,
-            null,
-            launchContext);
+        var received = GetEntry(log.Entries.ToArray(), typeof(DebugLaunchTargetProvider), new EventId(5, "LaunchContextReceived"));
+        received.Properties["Keys"].Should().Be(string.Join(", ", properties.Keys.OrderBy(key => key, StringComparer.Ordinal)));
+        received.Properties["HasContext"].Should().Be(fileContext != null);
+        received.Properties["HasFilePath"].Should().Be(fileContext != null);
+        received.Properties["HasTarget"].Should().Be(scenario == "typed-target");
+        foreach (var entry in log.Entries)
+        {
+            entry.Properties.Values.OfType<string>().Should().NotContain(value => value.Contains("sensitive") || value.Contains(root));
+        }
 
-        var entries = provider.Entries.ToArray();
-        entries.Should().HaveCount(5);
-        var missingTarget = GetEntry(
-            entries,
-            typeof(DebugLaunchTargetProvider),
-            new EventId(1, "LaunchTargetNotFound"));
-        missingTarget.Level.Should().Be(LogLevel.Error);
-        missingTarget.Template.Should().Be(
-            "Cannot find target '{TargetName}' in '{PackagePath}', for profile '{Profile}'.");
-        missingTarget.Properties["TargetName"].Should().Be(
-            "missing target");
-        missingTarget.Properties["PackagePath"].Should().Be(
-            package.FullPath);
-        missingTarget.Properties["Profile"].Should().Be("dev");
-        missingTarget.Exception.Should().BeNull();
-        var missingExecutable = GetEntry(
-            entries,
-            typeof(DebugLaunchTargetProvider),
-            new EventId(2, "LaunchExecutableNotFound"));
-        missingExecutable.Level.Should().Be(LogLevel.Information);
-        missingExecutable.Template.Should().Be(
-            "Unable to find file: '{ExecutablePath}'.");
-        missingExecutable.Properties["ExecutablePath"].Should().Be(
-            target.GetPath("dev"));
-        missingExecutable.Exception.Should().BeNull();
-        var prepared = GetEntry(
-            entries,
-            typeof(DebugLaunchTargetProvider),
-            new EventId(3, "LaunchTargetPrepared"));
-        prepared.Level.Should().Be(LogLevel.Information);
-        prepared.Template.Should().Be(
-            "LaunchDebugTarget with profile: {Profile}, launchConfiguration: {LaunchConfiguration}");
-        prepared.Properties["Profile"].Should().Be("dev");
-        prepared.Properties["LaunchConfiguration"].Should().NotBeNull();
-        prepared.Exception.Should().BeNull();
-        var failed = GetEntry(
-            entries,
-            typeof(DebugLaunchTargetProvider),
-            new EventId(4, "LaunchFailed"));
-        failed.Level.Should().Be(LogLevel.Error);
-        failed.Template.Should().Be(
-            "Operation '{Operation}' failed unexpectedly.");
-        failed.Properties["Operation"].Should().Be(
-            "DebugLaunchTargetProvider.LaunchDebugTargetAsync");
-        failed.Exception.Should().BeSameAs(expected);
-        var invalidKey = GetEntry(
-            entries,
-            typeof(DebugLaunchTargetProvider.LaunchConfigWrapper),
-            new EventId(1, "LaunchConfigurationKeyInvalid"));
-        invalidKey.Level.Should().Be(LogLevel.Error);
-        invalidKey.Template.Should().Be(
-            "Key '{Key}' is not set in launch configuration and / or is not a string.");
-        invalidKey.Properties["Key"].Should().Be(
-            LaunchConfigurationConstants.ProgramKey);
-        invalidKey.Exception.Should().BeOfType<KeyNotFoundException>();
+        if (scenario is "managed" or "native-exe" or "native-source")
+        {
+            metadata.VerifyNoOtherCalls();
+            notifications.Should().BeEmpty();
+        }
+        else if (unresolved)
+        {
+            notifications.Should().ContainSingle().Which.Should().Contain("named Rust launch target");
+            var unresolvedEntry = GetEntry(log.Entries.ToArray(), typeof(DebugLaunchTargetProvider), new EventId(1, "LaunchTargetNotFound"));
+            var classifications = (string)unresolvedEntry.Properties["Classifications"];
+            if (scenario is "vs-startup-ambiguous" or "vs-startup-unknown-path")
+            {
+                unresolvedEntry.Properties["Reason"].Should().Be(scenario == "vs-startup-ambiguous" ? "ambiguous" : "no-match");
+                classifications.Should().Contain("contextFilePath=manifest-owner").And.Contain("target=manifest-owner")
+                    .And.Contain(scenario == "vs-startup-ambiguous" ? "projectTarget=manifest-name" : "projectTarget=toml")
+                    .And.Contain("program=generic").And.Contain("name=unknown");
+            }
+            else if (scenario == "conflicting")
+            {
+                classifications.Should().Contain("contextFilePath=rust-source");
+            }
+        }
+        else if (scenario == "failed-build")
+        {
+            notifications.Should().ContainSingle().Which.Should().Contain("Output > Build");
+        }
+        else
+        {
+            var launch = launches.Should().ContainSingle().Which;
+            launch.bstrExe.Should().Be(scenario == "explicit" ? second.GetPath("release") : artifact);
+            launch.bstrCurDir.Should().Be(scenario switch
+            {
+                "explicit" => second.GetPath("release").GetDirectoryName(),
+                "project-keys" => @"C:\custom-cwd",
+                _ => second.Parent.ManifestPath.GetDirectoryName(),
+            });
+            if (vsStartup)
+            {
+                launch.bstrArg.Should().BeEmpty();
+            }
+            else
+            {
+                launch.bstrArg.Should().Be("\"sensitive launch value\" --flag");
+                launch.bstrEnv.Should().Contain("F5_REGRESSION=sensitive environment value\0");
+            }
 
-        notifications.Select(value => value.Message).Should().Equal(
-            "Cannot find target 'missing target' in 'C:\\workspace\\Cargo.toml', for profile 'dev'.",
-            $"Unable to find file: '{target.GetPath("dev")}'.",
-            "Key 'program' is not set in launch configuration and / or is not a string.");
-        notifications.Take(2).Should().OnlyContain(value =>
-            value.Diagnostic ==
-                "Delete the .vs folder and try again. If that does not work please file a bug with the repro steps.");
-        notifications.Last().Diagnostic.Should().Be(
-            "Debugger will not be launched. Please report the repro steps + this message as this issue is hard to track down. 🙏");
-        binPathQueries.Should().Be(1);
-        launches.Should().Be(1);
-        telemetry.Events.Select(value => value.Outcome).Should().Equal(
-            UsageOutcome.Failed,
-            UsageOutcome.Failed,
-            UsageOutcome.Succeeded,
-            UsageOutcome.Failed,
-            UsageOutcome.Failed);
+            launch.bstrEnv.Should().Contain("FROM_SETTINGS=local\0");
+            launch.clsidCustom.Should().Be(Microsoft.VisualStudio.VSConstants.DebugEnginesGuids.NativeOnly_guid);
+            (launch.grfLaunch & (uint)__VSDBGLAUNCHFLAGS.DBGLAUNCH_NoDebug).Should().Be(0);
+            notifications.Should().BeEmpty();
+        }
+
+        if ((vsStartup && !unresolved) || scenario is "current" or "startup" or "typed-target" or "project-keys" or "active" or "failed-build")
+        {
+            buildArguments.Should().Equal("build", "--manifest-path", second.Parent.ManifestPath, "--package", "second", "--profile", "release", "--bin", "second", "--features", "local");
+            cargo.Verify(value => value.BuildExecutableAsync(second, It.IsAny<string[]>(), output, It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            cargo.VerifyNoOtherCalls();
+        }
+
+        if (unresolved || scenario is "managed" or "native-exe" or "native-source" or "failed-build")
+        {
+            launches.Should().BeEmpty();
+        }
+
+        WorkspaceModel.Target AddPackage(string packageName)
+        {
+            var package = new WorkspaceModel.Package { Name = packageName, ManifestPath = (PathEx)$@"{root}\{packageName}\Cargo.toml", };
+            var target = new WorkspaceModel.Target
+            {
+                Name = packageName,
+                SourcePath = (PathEx)$@"{root}\{packageName}\src\main.rs",
+                CrateTypes = new[] { WorkspaceModel.CrateType.Bin, },
+                Kinds = new[] { WorkspaceModel.Kind.Bin, },
+            };
+            model.Packages.Add(package);
+            package.Targets.Add(target);
+            return target;
+        }
     }
 
     [Fact]

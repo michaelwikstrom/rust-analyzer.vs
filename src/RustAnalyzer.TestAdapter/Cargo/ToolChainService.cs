@@ -117,6 +117,45 @@ public sealed class ToolchainService : IToolchainService
             ct: ct);
     }
 
+    public async Task<PathEx?> BuildExecutableAsync(Workspace.Target target, string[] arguments, IBuildOutputSink outputPane, CancellationToken ct)
+    {
+        PathEx? executable = null;
+        await TrackOperationAsync(
+            UsageOperation.CargoBuild,
+            ct,
+            async () =>
+            {
+                var manifest = target.Parent.ManifestPath;
+                var redirector = new BuildOutputRedirector(
+                    outputPane,
+                    manifest.GetDirectoryName(),
+                    null,
+                    line => line.TrimStart().StartsWith("{", StringComparison.Ordinal)
+                        ? Array.Empty<BuildMessage>() : OutputPreprocessorForCargoToolsWithoutJsonOutput(line));
+                outputPane.Clear();
+                redirector.WriteLineWithoutProcessing($"Cargo build for debugging ({manifest})");
+
+                // Incremental PDBs can retain checksums from earlier source revisions.
+                using var process = ProcessRunner.Run(
+                    GetCargoExePath(),
+                    arguments.Concat(new[] { "--message-format=json-render-diagnostics" }),
+                    manifest.GetDirectoryName(),
+                    new Dictionary<string, string> { ["CARGO_INCREMENTAL"] = "0" },
+                    false,
+                    redirector,
+                    cancellationToken: ct);
+                var exitCode = await process;
+                if (exitCode == 0)
+                {
+                    executable = BuildJsonOutputParser.FindExecutable(process.StandardOutputLines, target);
+                }
+
+                redirector.WriteLineWithoutProcessing($"Cargo exited with code {exitCode}.");
+                return executable.HasValue;
+            });
+        return executable;
+    }
+
     public Task<bool> RunClippyAsync(BuildTargetInfo bti, BuildOutputSinks bos, CancellationToken ct)
     {
         return ExecuteOperationAsync(
@@ -143,7 +182,25 @@ public sealed class ToolchainService : IToolchainService
             ct: ct);
     }
 
-    public async Task<Workspace> GetWorkspaceAsync(PathEx manifestPath, CancellationToken ct)
+    public Task<bool> RunCargoCommandAsync(string verb, PathEx manifestPath, string[] arguments, IBuildOutputSink outputPane, CancellationToken ct)
+    {
+        UsageOperation? operation = verb switch
+        {
+            "build" => UsageOperation.CargoBuild,
+            "clean" => UsageOperation.CargoClean,
+            "clippy" => UsageOperation.CargoClippy,
+            "fmt" => UsageOperation.CargoFormat,
+            _ => null,
+        };
+        return operation.HasValue
+            ? TrackOperationAsync(operation.Value, ct, () => RunCargoCommandCoreAsync(verb, manifestPath, arguments, outputPane, ct))
+            : RunCargoCommandCoreAsync(verb, manifestPath, arguments, outputPane, ct);
+    }
+
+    public Task<Workspace> GetWorkspaceAsync(PathEx manifestPath, CancellationToken ct)
+        => GetWorkspaceAsync(manifestPath, null, ct);
+
+    public async Task<Workspace> GetWorkspaceAsync(PathEx manifestPath, string toolchain, CancellationToken ct)
     {
         var cargoFullPath = GetCargoExePath();
 
@@ -151,7 +208,7 @@ public sealed class ToolchainService : IToolchainService
         {
             using var proc = await ProcessRunner.RunWithLogging(
                 cargoFullPath,
-                new[] { "metadata", "--no-deps", "--format-version", "1", "--manifest-path", manifestPath, "--offline" },
+                new[] { toolchain, "metadata", "--no-deps", "--format-version", "1", "--manifest-path", manifestPath, "--offline" },
                 manifestPath.GetDirectoryName(),
                 ImmutableDictionary<string, string>.Empty,
                 ct,
@@ -306,6 +363,28 @@ public sealed class ToolchainService : IToolchainService
         return w;
     }
 
+    private async Task<bool> RunCargoCommandCoreAsync(string verb, PathEx manifestPath, string[] arguments, IBuildOutputSink outputPane, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var directory = manifestPath.GetDirectoryName();
+        var raw = verb is not ("clippy" or "fmt");
+        var redirector = new BuildOutputRedirector(outputPane, directory, null, OutputPreprocessorForCargoToolsWithoutJsonOutput, raw);
+        outputPane.Clear();
+        redirector.WriteLineWithoutProcessing($"Cargo {verb} ({manifestPath})");
+        using var process = ProcessRunner.Run(GetCargoExePath(), arguments, directory, null, false, redirector, cancellationToken: ct);
+        try
+        {
+            var exitCode = await process;
+            redirector.WriteLineWithoutProcessing($"Cargo exited with code {exitCode}.");
+            return exitCode == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            redirector.WriteLineWithoutProcessing("Cargo command canceled.");
+            throw;
+        }
+    }
+
     private async Task<bool> ExecuteOperationAsync(
         UsageOperation operation,
         string opName,
@@ -392,13 +471,15 @@ public sealed class BuildOutputRedirector : ProcessOutputRedirector
     private readonly PathEx _rootPath;
     private readonly Func<BuildMessage, Task> _buildMessageReporter;
     private readonly Func<string, BuildMessage[]> _jsonProcessor;
+    private readonly bool _raw;
 
-    public BuildOutputRedirector(IBuildOutputSink outputPane, PathEx rootPath, Func<BuildMessage, Task> buildMessageReporter, Func<string, BuildMessage[]> jsonProcessor)
+    public BuildOutputRedirector(IBuildOutputSink outputPane, PathEx rootPath, Func<BuildMessage, Task> buildMessageReporter, Func<string, BuildMessage[]> jsonProcessor, bool raw = false)
     {
         _outputPane = outputPane;
         _rootPath = rootPath;
         _buildMessageReporter = buildMessageReporter;
         _jsonProcessor = jsonProcessor;
+        _raw = raw;
     }
 
     public override void WriteErrorLine(string line)
@@ -408,20 +489,29 @@ public sealed class BuildOutputRedirector : ProcessOutputRedirector
 
     public override void WriteErrorLineWithoutProcessing(string line)
     {
-        WriteLineCore(line, x => new[] { new StringBuildMessage { Message = x } });
+        WriteLineWithoutProcessing(line);
     }
 
     public override void WriteLine(string line)
     {
-        WriteLineCore(line, _jsonProcessor);
+        if (_raw)
+        {
+            WriteLineWithoutProcessing(line);
+        }
+        else
+        {
+            WriteLineCore(line, _jsonProcessor);
+        }
     }
 
     public override void WriteLineWithoutProcessing(string line)
     {
-        WriteLineCore(line, x => new[] { new StringBuildMessage { Message = x } });
+        StringBuildMessage message = _raw ? new RawBuildMessage() : new StringBuildMessage();
+        message.Message = line;
+        _outputPane.WriteLine(_rootPath, _buildMessageReporter, message);
     }
 
-    private void WriteLineCore(string jsonLine, Func<string, BuildMessage[]> jsonProcessor)
+    private void WriteLineCore(string jsonLine, Func<string, BuildMessage[]> jsonProcessor, bool raw = false)
     {
         var lines = jsonProcessor(jsonLine);
         Array.ForEach(

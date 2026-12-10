@@ -149,7 +149,9 @@ public sealed partial class ProcessRunner : IDisposable
         EnsureArg.IsNotNullOrEmpty(filename, nameof(filename));
         var startInfo = new ProcessStartInfo(filename)
         {
-            Arguments = GetArguments(arguments, quoteArgs),
+            Arguments = quoteArgs
+                ? string.Join(" ", arguments.Where(arg => arg != null).Select(EncodeChildArgument))
+                : GetArguments(arguments, quoteArgs: false),
             WorkingDirectory = workingDirectory,
             CreateNoWindow = !visible,
             UseShellExecute = false,
@@ -271,6 +273,31 @@ public sealed partial class ProcessRunner : IDisposable
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
+    }
+
+    public static string EncodeChildArgument(string argument)
+    {
+        if (argument.Length > 0 && !argument.Any(c => char.IsWhiteSpace(c) || c == '"'))
+        {
+            return argument;
+        }
+
+        var encoded = new StringBuilder().Append('"');
+        var backslashes = 0;
+        foreach (var c in argument)
+        {
+            if (c == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            // Windows consumes pairs of backslashes before a quote.
+            encoded.Append('\\', c == '"' ? (2 * backslashes) + 1 : backslashes).Append(c);
+            backslashes = 0;
+        }
+
+        return encoded.Append('\\', 2 * backslashes).Append('"').ToString();
     }
 
     private async Task<int> CompleteAsync(CancellationToken ct)

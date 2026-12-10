@@ -74,6 +74,46 @@ public class BuildJsonOutputParserTests
     }
 
     [Fact]
+    public void FindExecutableRequiresOneMatchingNormalArtifact()
+    {
+        const string manifest = @"C:\workspace\second\Cargo.toml";
+        const string source = @"C:\workspace\second\src\main.rs";
+        const string executable = @"C:\custom-target\x86_64-pc-windows-msvc\release\second.exe";
+        var package = new Workspace.Package { ManifestPath = (PathEx)manifest, };
+        var target = new Workspace.Target
+        {
+            Name = "second",
+            SourcePath = (PathEx)source,
+            Kinds = new[] { Workspace.Kind.Bin, },
+        };
+        package.Targets.Add(target);
+        var unrelated = new[]
+        {
+            Record(@"C:\workspace\first\Cargo.toml", source, executable),
+            Record(manifest, @"C:\workspace\second\src\other.rs", executable),
+            Record(manifest, source, executable, forTest: true),
+            Record(manifest, source, @"C:\custom-target\second.wasm"),
+        };
+
+        BuildJsonOutputParser.FindExecutable(unrelated, target).Should().BeNull();
+        var matching = unrelated.Append(Record(manifest, source, executable));
+        BuildJsonOutputParser.FindExecutable(matching, target).Should().Be((PathEx)executable);
+        BuildJsonOutputParser.FindExecutable(matching.Append(Record(manifest, source, @"C:\another\second.exe")), target).Should().BeNull();
+
+        static string Record(string manifest, string source, string executable, bool forTest = false)
+        {
+            return JsonConvert.SerializeObject(new
+            {
+                reason = "compiler-artifact",
+                manifest_path = manifest,
+                target = new { kind = new[] { "bin", }, name = "second", src_path = source, },
+                profile = new { test = forTest, },
+                executable,
+            });
+        }
+    }
+
+    [Fact]
     public void ParseTestExecutablesIgnoresUnrelatedOutput()
     {
         var firstArtifact = File.ReadAllText(TestHelpers.ThisTestRoot.Combine((PathEx)"CompilerArtifactTestExecutableDeps.json"));

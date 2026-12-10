@@ -36,8 +36,8 @@ Fork: https://github.com/michaelwikstrom/rust-analyzer.vs
 | T1: Async before-save formatting and native Clippy diagnostics | S1 | Complete |
 | T2: Distinct fork identity, installed template and build-only CI | S2 | Complete |
 | T3: Stable Test Explorer, solution discovery and cancellation | S3 | Done |
-| T4: Native Cargo/format commands and core editor/debug acceptance | S3 | In Progress |
-| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | Pending |
+| T4: Native Cargo/format commands and core editor/debug acceptance | S3 | Done |
+| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | In Progress |
 
 ## T1 design
 
@@ -116,6 +116,21 @@ Initialize rust-analyzer with `checkOnSave=true` and `check.command=clippy`; ver
 - Verify debugger args/environment/cwd, stepping, locals and String/Vec display in both modes. Audit actual symbol/navigation/rename/reference/inlay gestures; advertised capabilities are insufficient evidence.
 - Correct the per-node execution-arguments description that still mentions obsolete JSON/nightly flags.
 
+## T4 implementation
+
+- Tools > Rust Tools and its toolbar menu expose Cargo Build, Clean, Check, Clippy, Test, Run and Format Project.
+  Explorer commands use the selected item. Global commands use the active Rust source when present.
+  Cargo metadata supplies package and executable choices. Selecting a package scopes project formatting to that package.
+- Each command uses a cancellable Task Status Center entry and the existing owned process runner.
+  Cargo output appears in Output > Build. Project formatting uses a read-only rustfmt scope probe when Rust buffers are dirty.
+  It refuses affected workspace or linked files and never saves documents.
+- The independent VS18 Format Document probe formatted an unsaved Cargo buffer and left the buffer dirty and disk unchanged.
+  The standard command and Format on Save paths require no changes.
+- Installed VS18 solution commands ran all six Cargo verbs. Open Folder verified target choice, active-buffer and Explorer routing, and cancellation followed by a successful rerun. A library-only subtree could not launch a binary outside it. Project Format refused an affected unsaved buffer and ran after that buffer was saved while an unrelated buffer remained dirty.
+- Native editor probes confirmed automatic completion, signature help, Go to Definition, Find All References, and cross-file Rename. Inlay hints remain unverified.
+- Solution debugging reached Rust `main`, stepped, showed the quoted argument and environment value, and displayed `String` and `Vec`. Open Folder F5 rebuilt edited code and broke at the current marker with the correct working directory. Selecting a different crate's manifest as startup also stopped in the selected crate. A compiler type error blocked an old executable from launching.
+- Final independent VS18 Release and full verification passed 690 xUnit tests and matched all 18 standalone adapter outcomes.
+
 ## Publication
 
 T1 and T2 are committed locally. The initial public-fork branch push was rejected because the saved OAuth login lacks GitHub's workflow scope. Reauthorization is pending user approval; implementation continues locally without removing the reviewed CI changes.
@@ -125,11 +140,11 @@ T1 and T2 are committed locally. The initial public-fork branch push was rejecte
 | Area | Target | Current evidence |
 |------|--------|------------------|
 | Edit/save | Single-save formatting, stable Clippy diagnostics, undo, cancellation | T1 verified for native Ctrl+S and Save All; legacy DTE Document.Save bypasses formatting |
-| Core editor | Completion/imports, hover, signatures, definitions/references, rename, symbols, highlighting and hints | Completion and diagnostics previously verified; remaining gestures require audit |
-| Cargo | Open existing packages/workspaces, native build/clean/run/check/test commands, profiles/features/targets/toolchains | Existing implementation; verify actual solution and folder workflows without the manual External Tools configuration |
+| Core editor | Completion/imports, hover, signatures, definitions/references, rename, symbols, highlighting and hints | Automatic completion, signatures, definitions/references, rename and diagnostics verified in VS18; inlay hints remain unverified |
+| Cargo | Open existing packages/workspaces, native build/clean/run/check/test commands, profiles/features/targets/toolchains | Verified native solution commands, folder routing and target selection, cancellation/rerun and formatting scope |
 | Project creation | Packaged console, library and workspace templates | All three created from installed VSIX; console/workspace first and edited F5 passed; library/workspace tests passed |
 | Tests | Stable standard-libtest discovery/run/filter/ignored/failure/cancel in Test Explorer | Verified in VS18 solution and Open Folder, including edited-source test debugging and cancel/rerun |
-| Debugging | F5, breakpoints, stepping, locals/watches, args/env/cwd | Console breakpoint/continue previously verified; remaining native debug evidence pending |
+| Debugging | F5, breakpoints, stepping, locals/watches, args/env/cwd | Solution and Open Folder F5 and Rust locals verified; solution args/env and Open Folder working directory verified. Full option parity across modes remains unverified |
 | Fork quality | Separate identity, preserved settings, one active client, rollback, build-only CI | Separate identity/settings and build-only CI implemented; isolated single-client native pass; actual user migration remains T5 |
 
 Doctests, custom test harnesses, Hot Reload/Edit-and-Continue, live unit testing, profilers, remote deployment and mobile/web SDK workflows require separate evidence and are not implied by this release.

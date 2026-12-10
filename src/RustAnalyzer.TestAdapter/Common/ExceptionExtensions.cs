@@ -10,9 +10,11 @@ public static class ExceptionExtensions
     public static T AddExitCode<T>(this T @this, int exitCode)
         where T : Exception
     {
-        @this.Data["ExitCode"] = exitCode;
+        @this.Data[ExitCodeKey] = exitCode;
         return @this;
     }
+
+    public static bool HasExitCode(this Exception @this) => @this.Data[ExitCodeKey] is int;
 
     public static bool IsCargo101Error(this Exception @this)
     {

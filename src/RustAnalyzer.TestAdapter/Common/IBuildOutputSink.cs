@@ -21,6 +21,10 @@ public class StringBuildMessage : BuildMessage
     public string Message { get; set; }
 }
 
+public sealed class RawBuildMessage : StringBuildMessage
+{
+}
+
 [DebuggerDisplay("{Type} {Code} {File}:{LineNumber}{ColumnNumber}: {LogMessage} ({ProjectFile})")]
 public class DetailedBuildMessage : BuildMessage
 {

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Community.VisualStudio.Toolkit;
 using KS.RustAnalyzer.Infrastructure;
 using KS.RustAnalyzer.LanguageService;
+using KS.RustAnalyzer.Shell;
 using KS.RustAnalyzer.TestAdapter.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio;
@@ -57,6 +58,8 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
         get => _jtf ?? ThreadHelper.JoinableTaskFactory;
         private set => _jtf = value;
     }
+
+    public CargoCommands CargoCommands { get; private set; }
 
     void IPrerequisiteStartupOperations.ShowPrerequisiteFailurePrompt()
     {
@@ -109,6 +112,7 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
         _raDownloader = cmServiceProvider?.GetService<IRlsInstallerService>();
         _availabilityPolicy = cmServiceProvider?.GetService<PrerequisiteAvailabilityPolicy>();
         var documents = (IVsRunningDocumentTable)await GetServiceAsync(typeof(SVsRunningDocumentTable));
+        CargoCommands = new CargoCommands(this, documents, loggerFactory.CreateLogger(typeof(CargoCommands).FullName), DisposalToken);
         _formatOnSave = new FormatOnSaveService(
             documents,
             cmServiceProvider?.GetService<IVsEditorAdaptersFactoryService>(),
@@ -133,6 +137,7 @@ public sealed class RustAnalyzerPackage : ToolkitPackage, IPrerequisiteStartupOp
         ThreadHelper.ThrowIfNotOnUIThread();
         if (disposing)
         {
+            CargoCommands?.Dispose();
             _formatOnSave?.Dispose();
         }
 

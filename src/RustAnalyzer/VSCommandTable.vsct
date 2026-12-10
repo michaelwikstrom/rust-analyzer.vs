@@ -64,6 +64,7 @@
         <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS"/>
       </Group>
       <Group guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools" />
+      <Group guid="guidRustAnalyzerPackage" id="IdGCargoContext" priority="0x0600" />
 
       <Group guid="guidRustAnalyzerToolchainSwitcher" id="IdGToolchainListGroup" priority="0x0600">
         <Parent guid="guidRustAnalyzerToolchainSwitcher" id="IdMSwitchToolchainMenu"/>
@@ -76,7 +77,7 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>cargo fm&amp;t</ButtonText>
+          <ButtonText>Cargo Format Project</ButtonText>
         </Strings>
       </Button>
 
@@ -85,7 +86,7 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>cargo clipp&amp;y</ButtonText>
+          <ButtonText>Cargo Clippy</ButtonText>
         </Strings>
       </Button>
 
@@ -166,7 +167,7 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>&amp;Build Workspace</ButtonText>
+          <ButtonText>Cargo Build</ButtonText>
         </Strings>
       </Button>
 
@@ -176,7 +177,7 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>&amp;Clean Workspace</ButtonText>
+          <ButtonText>Cargo Clean</ButtonText>
         </Strings>
       </Button>
 
@@ -187,7 +188,7 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>C&amp;lippy Workspace</ButtonText>
+          <ButtonText>Cargo Clippy</ButtonText>
         </Strings>
       </Button>
 
@@ -198,7 +199,79 @@
         <CommandFlag>DefaultDisabled</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
         <Strings>
-          <ButtonText>&amp;Fmt Workspace</ButtonText>
+          <ButtonText>Cargo Format Project</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoCheckGlobal" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Check</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoTestGlobal" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Test</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoRunGlobal" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Run</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoBuild" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Build</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoClean" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Clean</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoCheck" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Check</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoTest" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Test</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidRustAnalyzerPackage" id="IdCargoRun" type="Button">
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultDisabled</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Cargo Run</ButtonText>
         </Strings>
       </Button>
     </Buttons>
@@ -237,6 +310,72 @@
   </KeyBindings>
 
   <CommandPlacements>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdBuildAll" priority="0x0010">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCleanAll" priority="0x0011">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdClippyAll" priority="0x0012">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdFmtAll" priority="0x0013">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoCheckGlobal" priority="0x0014">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoTestGlobal" priority="0x0015">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoRunGlobal" priority="0x0016">
+      <Parent guid="guidRustAnalyzerToolsCmdSet" id="IdGRustAnalyzerTools"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoBuild" priority="0x0302">
+      <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoClean" priority="0x0303">
+      <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoCheck" priority="0x0304">
+      <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoTest" priority="0x0305">
+      <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoRun" priority="0x0306">
+      <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoBuild" priority="0x0010">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoClean" priority="0x0011">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoCheck" priority="0x0012">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoTest" priority="0x0013">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoRun" priority="0x0014">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoClippy" priority="0x0015">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoFmt" priority="0x0016">
+      <Parent guid="guidRustAnalyzerPackage" id="IdGCargoContext"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdGCargoContext" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdGCargoContext" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_PROJNODE"/>
+    </CommandPlacement>
+    <CommandPlacement guid="guidRustAnalyzerPackage" id="IdGCargoContext" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_FOLDERNODE"/>
+    </CommandPlacement>
     <CommandPlacement guid="guidRustAnalyzerPackage" id="IdCargoClippy" priority="0x0300">
       <Parent guid="guidWorkspaceExplorerToolWindowPackageCmdSet" id="idgWSE_ContextMenu_BuildDebugActions"/>
     </CommandPlacement>
@@ -278,6 +417,7 @@
 
       <IDSymbol name="IdGRustAnalyzerToolbar" value="0x0010"/>
       <IDSymbol name="IdGRustAnalyzerMenuOnMainToolbar" value="0x0011" />
+      <IDSymbol name="IdGCargoContext" value="0x0012" />
 
       <IDSymbol name="IdCargoClippy" value="0x0100" />
       <IDSymbol name="IdCargoFmt" value="0x0101" />
@@ -285,6 +425,14 @@
       <IDSymbol name="IdCleanAll" value="0x0103" />
       <IDSymbol name="IdClippyAll" value="0x0104" />
       <IDSymbol name="IdFmtAll" value="0x0105" />
+      <IDSymbol name="IdCargoCheckGlobal" value="0x0106" />
+      <IDSymbol name="IdCargoTestGlobal" value="0x0107" />
+      <IDSymbol name="IdCargoRunGlobal" value="0x0108" />
+      <IDSymbol name="IdCargoBuild" value="0x0109" />
+      <IDSymbol name="IdCargoClean" value="0x010a" />
+      <IDSymbol name="IdCargoCheck" value="0x010b" />
+      <IDSymbol name="IdCargoTest" value="0x010c" />
+      <IDSymbol name="IdCargoRun" value="0x010d" />
     </GuidSymbol>
 
     <GuidSymbol name="guidRustAnalyzerTargetSystemCmdSet" value="{0e61000d-ef8c-4989-a742-b38ebda1b88a}">

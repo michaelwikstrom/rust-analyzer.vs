@@ -65,7 +65,7 @@ public sealed class BuildOutputSink : IBuildOutputSink
                                 return;
                             }
 
-                            foreach (var msg in SbmPreprocessor.Preprocess(rootPath, sm.Message))
+                            foreach (var msg in sm is RawBuildMessage ? new[] { sm.Message, } : SbmPreprocessor.Preprocess(rootPath, sm.Message))
                             {
                                 var hresult = _buildOutputPane.OutputStringThreadSafe(
                                     msg + Environment.NewLine);

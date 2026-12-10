@@ -93,6 +93,31 @@ public static class BuildJsonOutputParser
         return string.IsNullOrWhiteSpace(executable) ? null : (PathEx)executable;
     }
 
+    public static PathEx? FindExecutable(IEnumerable<string> lines, Workspace.Target target)
+    {
+        var kind = target.IsExample() ? "example" : "bin";
+        var matches = new HashSet<PathEx>();
+        foreach (var line in lines.Where(value => value.TrimStart().StartsWith("{", StringComparison.Ordinal)))
+        {
+            var record = JObject.Parse(line);
+            var manifest = record.Value<string>("manifest_path");
+            var source = (PathEx?)record.SelectToken("target.src_path")?.Value<string>();
+            var executable = record.Value<string>("executable");
+            if (record.Value<string>("reason") == "compiler-artifact" &&
+                record.SelectToken("profile.test")?.Value<bool>() == false &&
+                (manifest != null ? (PathEx?)manifest == target.Parent.ManifestPath : record.Value<string>("package_id") == target.Parent.Id) &&
+                record.SelectToken("target.name")?.Value<string>() == target.Name &&
+                record.SelectToken("target.kind")?.Values<string>().Contains(kind) == true &&
+                source == target.SourcePath && Path.IsPathRooted(executable) &&
+                string.Equals(Path.GetExtension(executable), ".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                matches.Add((PathEx)executable);
+            }
+        }
+
+        return matches.Count == 1 ? matches.Single() : null;
+    }
+
     public static IEnumerable<PathEx> ParseTestExecutables(IEnumerable<string> outputLines)
     {
         var lineNumber = 0;

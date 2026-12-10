@@ -54,6 +54,8 @@
     <Compile Include="LanguageService\CommentSelectionCommandHandler.cs" />
     <Compile Include="Infrastructure\StringBuildMessagePreprocessor.cs" />
     <Compile Include="Shell\CmdServices.cs" />
+    <Compile Include="Shell\CargoCommands.cs" />
+    <Compile Include="Shell\CargoCommandArguments.cs" />
     <Compile Include="Shell\ToolchainInstallerWizard.cs">
       <SubType>Form</SubType>
     </Compile>
