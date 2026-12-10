@@ -220,7 +220,7 @@ public class OptionsProvider
             [ReadOnly(true)]
             [Category(SettingsInfo.KindTest)]
             [DisplayName("Execution arguments")]
-            [Description($"Additional arguments passed test executable test in addition to --format json --report-time. Check 'cargo help test' for more information.")]
+            [Description($"Allowed libtest arguments: --ignored, --include-ignored, --show-output and --test-threads. Test Explorer controls exact selection and result format.")]
             public string AdditionalTestExecutionArguments => string.Empty;
 
             [Browsable(true)]
@@ -307,7 +307,7 @@ public class Options : BaseOptionModel<Options>, ISettingsServiceDefaults
     [Browsable(true)]
     [Category(SettingsInfo.KindTest)]
     [DisplayName("Execution arguments")]
-    [Description($"Additional arguments passed test executable test in addition to --format json --report-time. Check 'cargo help test' for more information.")]
+    [Description($"Allowed libtest arguments: --ignored, --include-ignored, --show-output and --test-threads. Test Explorer controls exact selection and result format.")]
     public string AdditionalTestExecutionArguments { get; set; } = "--show-output --test-threads 1";
 
     [Browsable(true)]

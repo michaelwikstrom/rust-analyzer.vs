@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -47,15 +48,46 @@ public static class PathExExtensions
 
     public static async Task WriteAllTextAsync(this PathEx @this, string content, CancellationToken ct)
     {
-        using var fs = new FileStream(@this, FileMode.Create, FileAccess.ReadWrite);
-        using var file = new StreamWriter(fs);
-        await file.WriteAsync(content);
+        ct.ThrowIfCancellationRequested();
+        var temporary = (string)@this + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write);
+        try
+        {
+            using (stream)
+            using (var file = new StreamWriter(stream))
+            {
+                await file.WriteAsync(content);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            if (!File.Exists(@this))
+            {
+                try
+                {
+                    File.Move(temporary, @this);
+                    return;
+                }
+                catch (IOException) when (File.Exists(@this))
+                {
+                    ct.ThrowIfCancellationRequested();
+                }
+            }
+
+            File.Replace(temporary, @this, null);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
     }
 
     public static async Task<string> ReadAllTextAsync(this PathEx @this, CancellationToken ct)
     {
-        using var fs = new FileStream(@this, FileMode.Open, FileAccess.Read);
+        ct.ThrowIfCancellationRequested();
+        using var fs = new FileStream(@this, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         using var file = new StreamReader(fs);
-        return await file.ReadToEndAsync();
+        var content = await file.ReadToEndAsync();
+        ct.ThrowIfCancellationRequested();
+        return content;
     }
 }

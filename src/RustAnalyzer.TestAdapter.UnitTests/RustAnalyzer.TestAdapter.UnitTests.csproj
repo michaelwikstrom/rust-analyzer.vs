@@ -48,6 +48,8 @@
       <Link>Common\TestHelpers.cs</Link>
     </Compile>
     <Compile Include="Cargo\BuildJsonOutputParserTests.cs" />
+    <Compile Include="Cargo\LibtestProtocolTests.cs" />
+    <Compile Include="Cargo\TestTargetRoutingTests.cs" />
     <Compile Include="Cargo\MetadataServiceTests.cs" />
     <Compile Include="Cargo\ToolchainServiceExtensionsTests.cs" />
     <Compile Include="Cargo\ToolchainServiceTests.cs" />
@@ -57,12 +59,15 @@
     <Compile Include="Common\LoggingTests.cs" />
     <Compile Include="Common\PathExtensionsTests.cs" />
     <Compile Include="Common\ProcessExtensionTests.cs" />
+    <Compile Include="Common\ProcessRunnerOwnershipTests.cs" />
     <Compile Include="Common\StringExtensionsTests.cs" />
+    <Compile Include="DebugCancellationTests.cs" />
     <Compile Include="FeatureUsageBoundaryTests.cs" />
     <Compile Include="MessageLogger.cs" />
     <Compile Include="SpyFrameworkHandle.cs" />
     <Compile Include="SpyTestCaseDiscoverySink.cs" />
     <Compile Include="TestExecutorTests.cs" />
+    <Compile Include="StableTestExecutionTests.cs" />
     <Compile Include="TestDiscovererTests.cs" />
     <Compile Include="Common\PathExTests.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

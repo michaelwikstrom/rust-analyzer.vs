@@ -25,6 +25,8 @@ public sealed class TestSuiteInfo
     [JsonProperty("exe")]
     public PathEx Exe { get; set; }
 
+    public string TargetId { get; set; }
+
     [JsonProperty("tests")]
     public Collection<TestInfo> Tests { get; set; } = new Collection<TestInfo>();
 

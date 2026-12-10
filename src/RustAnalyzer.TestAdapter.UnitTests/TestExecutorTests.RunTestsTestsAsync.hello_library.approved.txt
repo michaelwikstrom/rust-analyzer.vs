@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "TestCase": {
       "Id": "6782c2f7-da7d-1106-e05f-badd5b7660e8",
@@ -7,15 +7,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 32,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::fibonacci_test::case_1"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.fibonacci_test.case_1",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::fibonacci_test::case_1 ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -30,15 +69,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 32,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::fibonacci_test::case_2"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.fibonacci_test.case_2",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::fibonacci_test::case_2 ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -53,15 +131,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 32,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::fibonacci_test::case_3"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 2,
-    "ErrorMessage": "\nthread 'tests::fibonacci_test::case_3' panicked at src\\lib.rs:33:9:\nassertion `left == right` failed\n  left: 1\n right: 2\n",
+    "ErrorMessage": "\r\nrunning 1 test\r\ntest tests::fibonacci_test::case_3 ... FAILED\r\n\r\nfailures:\r\n\r\n---- tests::fibonacci_test::case_3 stdout ----\r\n\r\nthread 'tests::fibonacci_test::case_3' panicked at src\\lib.rs:33:9:\r\nassertion `left == right` failed\r\n  left: 1\r\n right: 2\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n\r\n\r\nfailures:\r\n    tests::fibonacci_test::case_3\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n",
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.fibonacci_test.case_3",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::fibonacci_test::case_3 ... FAILED\r\n\r\nfailures:\r\n\r\n---- tests::fibonacci_test::case_3 stdout ----\r\n\r\nthread 'tests::fibonacci_test::case_3' panicked at src\\lib.rs:33:9:\r\nassertion `left == right` failed\r\n  left: 1\r\n right: 2\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n\r\n\r\nfailures:\r\n    tests::fibonacci_test::case_3\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -76,15 +193,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 17,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::it_works"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.it_works",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::it_works ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -99,15 +255,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 24,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": true
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::it_works245_ignored"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 3,
     "ErrorMessage": "ignored for now!",
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.it_works245_ignored",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::it_works245_ignored ... ignored, ignored for now!\r\n\r\ntest result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -122,15 +317,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 66,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::long_running_test"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.long_running_test",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::long_running_test ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -145,15 +379,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 51,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::multiplication_tests::when_both_operands_are_negative"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.multiplication_tests.when_both_operands_are_negative",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::multiplication_tests::when_both_operands_are_negative ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -168,15 +441,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 51,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::multiplication_tests::when_both_operands_are_positive"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.multiplication_tests.when_both_operands_are_positive",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::multiplication_tests::when_both_operands_are_positive ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -191,15 +503,116 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 51,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::multiplication_tests::when_operands_are_swapped"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.multiplication_tests.when_operands_are_swapped",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::multiplication_tests::when_operands_are_swapped ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
+    "ComputerName": null,
+    "Duration": "00:00:00",
+
+
+    "Properties": []
+  },
+  {
+    "TestCase": {
+      "Id": "70a9d62a-e708-e050-b463-6803c6408f01",
+      "FullyQualifiedName": "hello_lib.tests.mytest",
+      "DisplayName": "mytest",
+      "ExecutorUri": "executor://RustTestExecutor/v1",
+      "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
+      "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::mytest"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
+    },
+    "Attachments": [],
+    "Outcome": 1,
+    "ErrorMessage": null,
+    "ErrorStackTrace": null,
+    "DisplayName": "hello_lib.tests.mytest",
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::mytest - should panic ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -214,15 +627,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 47,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::should_fail"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 2,
-    "ErrorMessage": "\nthread 'tests::should_fail' panicked at src\\lib.rs:48:9:\nassertion `left != right` failed\n  left: 42\n right: 42\n",
+    "ErrorMessage": "\r\nrunning 1 test\r\ntest tests::should_fail ... FAILED\r\n\r\nfailures:\r\n\r\n---- tests::should_fail stdout ----\r\n\r\nthread 'tests::should_fail' panicked at src\\lib.rs:48:9:\r\nassertion `left != right` failed\r\n  left: 42\r\n right: 42\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n\r\n\r\nfailures:\r\n    tests::should_fail\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n",
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.should_fail",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::should_fail ... FAILED\r\n\r\nfailures:\r\n\r\n---- tests::should_fail stdout ----\r\n\r\nthread 'tests::should_fail' panicked at src\\lib.rs:48:9:\r\nassertion `left != right` failed\r\n  left: 42\r\n right: 42\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n\r\n\r\nfailures:\r\n    tests::should_fail\r\n\r\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 
@@ -237,38 +689,54 @@
       "ExecutorUri": "executor://RustTestExecutor/v1",
       "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
       "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-      "LineNumber": 42,
-      "Properties": []
+      "LineNumber": 0,
+      "Properties": [
+        {
+          "Key": {
+            "Id": "RustTools.Ignored",
+            "Label": "Ignored",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.Boolean"
+          },
+          "Value": false
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TestName",
+            "Label": "Rust test name",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "tests::should_success"
+        },
+        {
+          "Key": {
+            "Id": "RustTools.TargetIdentity",
+            "Label": "Rust target",
+            "Category": "",
+            "Description": "",
+            "Attributes": 0,
+            "ValueType": "System.String"
+          },
+          "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+        }
+      ]
     },
     "Attachments": [],
     "Outcome": 1,
-    "ErrorMessage": "",
+    "ErrorMessage": null,
     "ErrorStackTrace": null,
     "DisplayName": "hello_lib.tests.should_success",
-    "Messages": [],
-    "ComputerName": null,
-    "Duration": "00:00:00",
-
-
-    "Properties": []
-  },
-  {
-    "TestCase": {
-      "Id": "6d251830-b822-840b-1c4d-7b80f05e7f83",
-      "FullyQualifiedName": "int_tests.tests.int_test_1",
-      "DisplayName": "int_test_1",
-      "ExecutorUri": "executor://RustTestExecutor/v1",
-      "Source": "<TestRoot>\\hello_library\\target\\release\\hello_lib_libhello_lib.rusttests",
-      "CodeFilePath": "<TestRoot>\\hello_library\\tests\\int_tests.rs",
-      "LineNumber": 4,
-      "Properties": []
-    },
-    "Attachments": [],
-    "Outcome": 1,
-    "ErrorMessage": "",
-    "ErrorStackTrace": null,
-    "DisplayName": "int_tests.tests.int_test_1",
-    "Messages": [],
+    "Messages": [
+      {
+        "Category": "StdOutMsgs",
+        "Text": "\r\nrunning 1 test\r\ntest tests::should_success ... ok\r\n\r\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s\r\n"
+      }
+    ],
     "ComputerName": null,
     "Duration": "00:00:00",
 

@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using ApprovalTests;
 using ApprovalTests.Namers;
@@ -119,7 +118,7 @@ public sealed class ToolchainServiceTests
 
     [Theory]
     [InlineData(@"hello_world", "hello_world_hello_world.rusttests", "release", new string[] { "hello_world-*.exe" })] // No tests.
-    [InlineData(@"hello_library", "hello_lib_libhello_lib.rusttests", "release", new[] { "hello_lib-*.exe", "int_tests-*.exe" })] // Has tests.
+    [InlineData(@"hello_library", "hello_lib_libhello_lib.rusttests", "release", new[] { "hello_lib-*.exe" })] // Has tests.
     [UseReporter(typeof(RaVsDiffReporter))]
     public async Task GetTestSuiteTestsAsync(string workspaceRelRoot, string containerName, string profile, string[] testExes)
     {
@@ -133,8 +132,9 @@ public sealed class ToolchainServiceTests
         var testSuites = await (await _tcs.GetTestSuiteInfoAsync(tcPath, profile, default)).ToTaskEnumerableAsync();
         var tc = JsonConvert.DeserializeObject<TestContainer>(await tcPath.ReadAllTextAsync(default));
 
-        tc.TestExes.All(e => e.FileExists()).Should().BeTrue();
-        tc.TestExes.Select(e => Regex.Replace(e.GetFileName(), @"\-[\da-f]{16}\.", "-*.", RegexOptions.IgnoreCase)).Should().BeEquivalentTo(testExes);
+        tc.TestExes.Should().BeEmpty();
+        testSuites.Select(suite => suite.Exe).Should().OnlyContain(exe => exe.FileExists());
+        testSuites.Select(suite => Regex.Replace(suite.Exe.GetFileName(), @"\-[\da-f]{16}\.", "-*.", RegexOptions.IgnoreCase)).Should().BeEquivalentTo(testExes);
         tc.Profile.Should().Be(profile);
         tc.ThisPath.Should().Be(tcPath);
         testSuites.Should().HaveCount(testExes.Length);
@@ -151,7 +151,7 @@ public sealed class ToolchainServiceTests
         using var factory = new LoggerFactory(new[] { provider, });
         var service = new ToolchainService(telemetry, factory);
         var manifestPath = TestHelpers.ThisTestRoot.Combine(
-            (PathEx)"missing-workspace",
+            (PathEx)"not_a_project",
             Constants.ManifestFileName2);
 
         Func<Task> getWorkspace = async () =>
@@ -251,7 +251,7 @@ public sealed class ToolchainServiceTests
     }
 
     [Fact]
-    public async Task TestExecutablesClearedDuringPersistenceUseStructuredErrorAsync()
+    public async Task LegacyContainerResolutionLeavesNewerSettingsIntactAsync()
     {
         using var provider = new RecordingLoggerProvider();
         using var factory = new LoggerFactory(new[] { provider, });
@@ -263,41 +263,24 @@ public sealed class ToolchainServiceTests
             paths.WorkspacePath,
             paths.ManifestPath,
             "release");
-        var converter = new TestExecutablesClearingConverter();
-        var defaultSettings = JsonConvert.DefaultSettings;
-        JsonConvert.DefaultSettings = () => new JsonSerializerSettings
-        {
-            Converters = { converter, },
-        };
-        converter.Enabled.Value = true;
+        var staleExecutable = paths.TargetPath.Combine((PathEx)"stale.exe");
+        await testContainerPath.WriteTestContainerAsync(paths.ManifestPath, paths.TargetPath, string.Empty, string.Empty, string.Empty, "release", new[] { staleExecutable, }, default);
+        var legacy = await testContainerPath.ReadTestContainerAsync(default);
+        legacy.TargetId.Should().BeNull();
+        await testContainerPath.WriteTestContainerAsync(paths.ManifestPath, paths.TargetPath, "--examples", "--include-ignored", string.Empty, "release", Array.Empty<PathEx>(), default, "new-target");
+        var published = await testContainerPath.ReadAllTextAsync(default);
 
-        try
-        {
-            var testSuites = await service.GetTestSuiteInfoAsync(
-                testContainerPath,
-                "release",
-                default);
+        var suites = await service.GetTestSuiteInfoAsync(legacy, legacy.Profile, default, forDebugging: false);
+        var suite = await suites.Single();
 
-            testSuites.Should().BeEmpty();
-        }
-        finally
-        {
-            converter.Enabled.Value = false;
-            JsonConvert.DefaultSettings = defaultSettings;
-        }
-
-        var missingExecutables = GetToolchainEntry(
-            provider,
-            new EventId(7, "TestExecutablesMissing"),
-            LogLevel.Error,
-            "GetTestSuiteInfoAsync: Something is not right. No test executables found in '{TestContainerPath}'.");
-        missingExecutables.Properties["TestContainerPath"]
-            .Should().Be(testContainerPath);
-        missingExecutables.Exception.Should().BeNull();
+        suite.Exe.Should().NotBe(staleExecutable);
+        suite.Exe.FileExists().Should().BeTrue();
+        suite.Tests.Should().BeEmpty();
+        (await testContainerPath.ReadAllTextAsync(default)).Should().Be(published);
     }
 
     [Fact]
-    public async Task NonJsonTestListingUsesStructuredNightlyRequirementAsync()
+    public async Task UnsupportedHarnessFailsDiscoveryWithoutANightlyRecommendationAsync()
     {
         using var provider = new RecordingLoggerProvider();
         using var factory = new LoggerFactory(new[] { provider, });
@@ -313,9 +296,7 @@ public sealed class ToolchainServiceTests
             testContainerPath,
             "release",
             default);
-        var testContainer = await testContainerPath.ReadTestContainerAsync(
-            default);
-        var testExecutable = testContainer.TestExes.Single();
+        var testExecutable = (await testSuites.Single()).Exe;
         var backupPath = (string)testExecutable + ".t10-backup";
         File.Move(testExecutable, backupPath);
 
@@ -324,7 +305,8 @@ public sealed class ToolchainServiceTests
             File.Copy(
                 Environment.GetEnvironmentVariable("ComSpec"),
                 testExecutable);
-            (await testSuites.Single()).Tests.Should().BeEmpty();
+            Func<Task> discover = async () => await testSuites.Single();
+            await discover.Should().ThrowAsync<InvalidDataException>();
         }
         finally
         {
@@ -332,14 +314,7 @@ public sealed class ToolchainServiceTests
             File.Move(backupPath, testExecutable);
         }
 
-        var nightlyRequired = GetToolchainEntry(
-            provider,
-            new EventId(9, "NightlyToolchainRequired"),
-            LogLevel.Error,
-            "{ExtensionName} requires nightly toolchain. Please install the nightly toolchain following instructions in https://rust-lang.github.io/rustup/concepts/channels.html. Details: Fix for https://github.com/rust-lang/rust/issues/49359 is required to support unit testing experience. The RFC process is currently underway. Till then the fix is available only in nightly toolchain.");
-        nightlyRequired.Properties["ExtensionName"]
-            .Should().Be("Rust Tools for Visual Studio");
-        nightlyRequired.Exception.Should().BeNull();
+        provider.Entries.Should().NotContain(entry => entry.EventId.Name == "NightlyToolchainRequired");
     }
 
     private static RecordingLogEntry GetToolchainEntry(
@@ -354,44 +329,5 @@ public sealed class ToolchainServiceTests
         entry.Level.Should().Be(level);
         entry.Template.Should().Be(template);
         return entry;
-    }
-
-    private sealed class TestExecutablesClearingConverter : JsonConverter
-    {
-        public AsyncLocal<bool> Enabled { get; } = new();
-
-        public TestContainer Container { get; } = new();
-
-        public override bool CanConvert(Type objectType)
-        {
-            return Enabled.Value && objectType == typeof(TestContainer);
-        }
-
-        public override object ReadJson(
-            JsonReader reader,
-            Type objectType,
-            object existingValue,
-            JsonSerializer serializer)
-        {
-            serializer.Populate(reader, Container);
-            return Container;
-        }
-
-        public override void WriteJson(
-            JsonWriter writer,
-            object value,
-            JsonSerializer serializer)
-        {
-            Container.TestExes = Array.Empty<PathEx>();
-            Enabled.Value = false;
-            try
-            {
-                serializer.Serialize(writer, value);
-            }
-            finally
-            {
-                Enabled.Value = true;
-            }
-        }
     }
 }

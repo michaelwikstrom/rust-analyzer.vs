@@ -14,6 +14,9 @@ namespace KS.RustAnalyzer.TestAdapter;
 
 public static class TestDiscovererCommon
 {
+    public static readonly TestProperty TargetIdentityProperty = TestProperty.Register("RustTools.TargetIdentity", "Rust target", typeof(string), typeof(TestCase));
+    public static readonly TestProperty RustNameProperty = TestProperty.Register("RustTools.TestName", "Rust test name", typeof(string), typeof(TestCase));
+    public static readonly TestProperty IgnoredProperty = TestProperty.Register("RustTools.Ignored", "Ignored", typeof(bool), typeof(TestCase));
     private static readonly Regex TestExecutableFingerPrintCracker = new(@"^(.*)\-[\da-f]{16}$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public static string RustFQN2TestExplorerFQN(this string rustTestFQN, PathEx exe)
@@ -37,13 +40,14 @@ public static class TestDiscovererCommon
         IFeatureUsageTelemetry telemetry,
         MelLogger toolchainLogger,
         MelLogger processLogger,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool forDebugging)
     {
         return await new ToolchainService(
                 telemetry,
                 toolchainLogger,
                 processLogger)
-            .GetTestSuiteInfoAsync(tc.ThisPath, tc.Profile, ct);
+            .GetTestSuiteInfoAsync(tc, tc.Profile, ct, forDebugging);
     }
 
     internal static async Task<IEnumerable<(TestSuiteInfo TSI, IEnumerable<TestCase> TCs)>> DiscoverTestCasesFromOneSourceAsync(
@@ -52,7 +56,8 @@ public static class TestDiscovererCommon
         MelLogger logger,
         MelLogger toolchainLogger,
         MelLogger processLogger,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool forDebugging = false)
     {
         logger.LogInformation(
             new EventId(1, "TestCaseDiscoveryStarted"),
@@ -63,20 +68,21 @@ public static class TestDiscovererCommon
             telemetry,
             toolchainLogger,
             processLogger,
-            ct))
+            ct,
+            forDebugging))
         {
             var tsi = await suite;
-            var testCaseInfos = tsi.Tests.Select(t => CreateTestCaseFromTest(tsi.Container.ThisPath, tsi.Exe, t));
+            var testCaseInfos = tsi.Tests.Select(t => CreateTestCaseFromTest(tsi.Container.ThisPath, tsi.Exe, tsi.TargetId, t));
             ret.Add((tsi, testCaseInfos));
         }
 
         return ret;
     }
 
-    private static TestCase CreateTestCaseFromTest(PathEx testContainer, PathEx testExe, TestSuiteInfo.TestInfo test)
+    private static TestCase CreateTestCaseFromTest(PathEx testContainer, PathEx testExe, string targetId, TestSuiteInfo.TestInfo test)
     {
         var fqn = test.FQN.RustFQN2TestExplorerFQN(testExe);
-        return new TestCase
+        var result = new TestCase
         {
             CodeFilePath = test.SourcePath,
             LineNumber = test.StartLine,
@@ -85,5 +91,9 @@ public static class TestDiscovererCommon
             FullyQualifiedName = fqn,
             Source = testContainer,
         };
+        result.SetPropertyValue(TargetIdentityProperty, targetId);
+        result.SetPropertyValue(RustNameProperty, test.FQN);
+        result.SetPropertyValue(IgnoredProperty, test.Skipped);
+        return result;
     }
 }

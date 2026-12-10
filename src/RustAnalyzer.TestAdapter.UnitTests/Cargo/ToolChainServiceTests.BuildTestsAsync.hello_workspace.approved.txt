@@ -9,7 +9,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_workspace/main#0.1.0|bin|main|<TestRoot>\\hello_workspace\\main\\src\\main.rs"
     }
   },
   {
@@ -22,7 +23,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_workspace/subfolder/shared2#0.1.0|lib|shared2|<TestRoot>\\hello_workspace\\subfolder\\shared2\\src\\lib.rs"
     }
   },
   {
@@ -35,7 +37,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_workspace/shared#0.1.0|lib|shared|<TestRoot>\\hello_workspace\\shared\\src\\lib.rs"
     }
   }
 ]

@@ -1,5 +1,19 @@
 [
   {
+    "Item1": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_int_tests.rusttests",
+    "Item2": {
+      "ThisPath": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_int_tests.rusttests",
+      "Manifest": "<TestRoot>\\hello_library\\Cargo.toml",
+      "TargetDir": "<TestRoot>\\hello_library\\target",
+      "AdditionalTestDiscoveryArguments": "",
+      "AdditionalTestExecutionArguments": "",
+      "TestExecutionEnvironment": "",
+      "Profile": "dev",
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|test|int_tests|<TestRoot>\\hello_library\\tests\\int_tests.rs"
+    }
+  },
+  {
     "Item1": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "Item2": {
       "ThisPath": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
@@ -9,7 +23,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
     }
   }
 ]

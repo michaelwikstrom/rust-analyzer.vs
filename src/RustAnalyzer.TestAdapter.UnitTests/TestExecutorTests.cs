@@ -37,7 +37,7 @@ public class TestExecutorTests : TestsWithLogger
         NamerFactory.AdditionalInformation = workspaceRelRoot.ReplaceInvalidChars();
         var tps = workspaceRelRoot.GetTestPaths(profile);
         var tcPath = tps.TargetPath + (PathEx)containerName;
-        await _tcs.DoBuildAsync(tps.WorkspacePath, tps.ManifestPath, profile, additionalTestExecutionArguments: "--exclude-should-panic", testExecutionEnvironment: "ENV_VAR_1=ENV_VAR_1_VALUE\0\0");
+        await _tcs.DoBuildAsync(tps.WorkspacePath, tps.ManifestPath, profile, additionalTestExecutionArguments: string.Empty, testExecutionEnvironment: "ENV_VAR_1=ENV_VAR_1_VALUE\0\0");
         new TestDiscoverer().DiscoverTests(tcPath, Mock.Of<IDiscoveryContext>(), MessageLogger, Mock.Of<ITestCaseDiscoverySink>());
 
         new TestExecutor().RunTests(tcPath, Mock.Of<IRunContext>(), FrameworkHandle);
@@ -60,7 +60,7 @@ public class TestExecutorTests : TestsWithLogger
     }
 
     [Theory]
-    [InlineData(@"workspace_with_tests", new[] { "add_one_libadd_one|add_one.tests.fibonacci_test.case_2", "adder_adder|adder.tests.it_works_failing", "adder_adder|adder.tests1.tests1.it_works_skipped2", "adder_adder|integration_tests.integration_test_1" }, "test")]
+    [InlineData(@"workspace_with_tests", new[] { "add_one_libadd_one|add_one.tests.fibonacci_test.case_2", "adder_adder|adder.tests.it_works_failing", "adder_adder|adder.tests1.tests1.it_works_skipped2", "adder_integration_tests|integration_tests.integration_test_1" }, "test")]
     public async Task RunSelectedTestsFromMultiplePackagesMultipleFilesTestsAsync(string workspaceRelRoot, string[] tests, string profile)
     {
         NamerFactory.AdditionalInformation = workspaceRelRoot.ReplaceInvalidChars();

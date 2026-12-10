@@ -38,6 +38,7 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
     private IWorkspace _currentWorkspace;
     private bool _disposed;
     private IVsFolderWorkspaceService _workspaceFactory;
+    private SolutionTestContainerSource _solutionSource;
 
     [ImportingConstructor]
     public TestContainerDiscoverer(
@@ -49,7 +50,8 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
                 .GetService<IVsFolderWorkspaceService>(),
             loggerFactory,
             availabilityPolicy,
-            RustAnalyzerPackage.JTF)
+            RustAnalyzerPackage.JTF,
+            true)
     {
     }
 
@@ -58,6 +60,11 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
         ILoggerFactory loggerFactory,
         PrerequisiteAvailabilityPolicy availabilityPolicy,
         JoinableTaskFactory joinableTaskFactory)
+        : this(getWorkspaceFactory, loggerFactory, availabilityPolicy, joinableTaskFactory, false)
+    {
+    }
+
+    private TestContainerDiscoverer(Func<IVsFolderWorkspaceService> getWorkspaceFactory, ILoggerFactory loggerFactory, PrerequisiteAvailabilityPolicy availabilityPolicy, JoinableTaskFactory joinableTaskFactory, bool nativeSource)
     {
         _getWorkspaceFactory = EnsureArg.IsNotNull(
             getWorkspaceFactory,
@@ -85,7 +92,12 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
             typeof(TestContainer).FullName);
 
         _lifetimeToken = _lifetimeCancellation.Token;
-        var initialization = joinableTaskFactory.RunAsync(InitializeAsync);
+        if (nativeSource)
+        {
+            _solutionSource = new SolutionTestContainerSource(ReplaceSnapshot, NotifySnapshotUpdated, availabilityPolicy, _logger);
+        }
+
+        var initialization = joinableTaskFactory.RunAsync(nativeSource ? _solutionSource.InitializeAsync : InitializeAsync);
         Initialization = initialization.Task;
         ObserveInitialization();
     }
@@ -112,6 +124,7 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
 
     public void Dispose()
     {
+        _solutionSource?.Dispose();
         lock (_sync)
         {
             if (_disposed)
@@ -215,6 +228,11 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
 
     private async Task LoadNewWorkspaceAsync()
     {
+        if (_solutionSource != null)
+        {
+            return;
+        }
+
         IWorkspace workspace;
         lock (_sync)
         {
@@ -288,6 +306,11 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
 
     private void PackageAddedEventHandler(object sender, Workspace.Package e)
     {
+        if (_solutionSource != null)
+        {
+            return;
+        }
+
         lock (_sync)
         {
             if (_disposed ||
@@ -306,6 +329,11 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
 
     private void PackageRemovedEventHandler(object sender, Workspace.Package e)
     {
+        if (_solutionSource != null)
+        {
+            return;
+        }
+
         lock (_sync)
         {
             if (_disposed ||
@@ -318,12 +346,22 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
                 new EventId(4, "PackageRemoved"),
                 "TCD: Package Removed EventHandler: '{ManifestPath}'",
                 e.ManifestPath);
-            GetTestContainers(e).ForEach(c => TestContainerUpdatedEventHandler(this, c));
+            foreach (var container in GetTestContainers(e))
+            {
+                _testContainersCache.TryRemove(container, out _);
+            }
+
+            TestContainersUpdated?.Invoke(this, EventArgs.Empty);
         }
     }
 
     private void TestContainerUpdatedEventHandler(object sender, PathEx e)
     {
+        if (_solutionSource != null)
+        {
+            return;
+        }
+
         lock (_sync)
         {
             if (_disposed ||
@@ -351,18 +389,35 @@ public sealed class TestContainerDiscoverer : ITestContainerDiscoverer, IDisposa
 
     private void TryAddTestContainer(PathEx container)
     {
-        if (!_testContainersCache.TryAdd(
-                container,
-                new TestContainer(
-                    container,
-                    this,
-                    _testContainerLogger)))
+        _testContainersCache[container] = new TestContainer(container, this, _testContainerLogger);
+    }
+
+    private void ReplaceSnapshot(PathEx[] containers)
+    {
+        lock (_sync)
         {
-            _logger.LogError(
-                new EventId(6, "TestContainerAddFailed"),
-                "TCD: Failed to add '{TestContainerPath}'",
-                container);
+            if (_disposed)
+            {
+                return;
+            }
+
+            _testContainersCache.Clear();
+            foreach (var path in containers.Where(path => path.FileExists()))
+            {
+                TryAddTestContainer(path);
+            }
         }
+    }
+
+    private void NotifySnapshotUpdated()
+    {
+        EventHandler handler;
+        lock (_sync)
+        {
+            handler = _disposed ? null : TestContainersUpdated;
+        }
+
+        handler?.Invoke(this, EventArgs.Empty);
     }
 
     private void TryRemoveTestContainer(PathEx container)

@@ -6,6 +6,7 @@
     {
       "name": "hello_world",
       "manifest_path": "<TestRoot>\\hello_world\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/hello_world#0.1.0",
       "targets": [
         {
           "name": "hello_world",

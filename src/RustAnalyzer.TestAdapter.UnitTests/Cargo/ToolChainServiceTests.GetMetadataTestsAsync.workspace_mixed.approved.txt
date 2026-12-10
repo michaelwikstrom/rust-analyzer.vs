@@ -6,6 +6,7 @@
     {
       "name": "shared",
       "manifest_path": "<TestRoot>\\workspace_mixed\\shared\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/workspace_mixed/shared#0.1.0",
       "targets": [
         {
           "name": "shared",
@@ -76,6 +77,7 @@
     {
       "name": "main",
       "manifest_path": "<TestRoot>\\workspace_mixed\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0",
       "targets": [
         {
           "name": "main",
@@ -178,7 +180,7 @@
           ],
           "TargetFileName": "test1.exe",
           "IsRunnable": false,
-          "CanHaveTests": false,
+          "CanHaveTests": true,
           "QualifiedTargetFileName": "[test: \\] test1.exe",
           "AdditionalBuildArgs": ""
         },
@@ -193,7 +195,7 @@
           ],
           "TargetFileName": "test2.exe",
           "IsRunnable": false,
-          "CanHaveTests": false,
+          "CanHaveTests": true,
           "QualifiedTargetFileName": "[test: \\] test2.exe",
           "AdditionalBuildArgs": ""
         },

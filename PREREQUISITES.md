@@ -184,24 +184,15 @@ rustc --version --verbose
 cargo --version
 ```
 
-## Optional nightly toolchain for Test Explorer
+## Test Explorer toolchain
 
-Nightly is not a startup prerequisite. Install it for Test Explorer, or update an existing nightly:
+Standard Rust tests use stable libtest discovery and execution. Test Explorer honors the Cargo
+workspace's existing rustup toolchain; it does not require nightly JSON or `-Zunstable-options`.
+Custom test harnesses must provide compatible libtest listing/results and otherwise report an error.
+Debugging checks libtest's `--logfile` result together with the actual process exit status.
 
-```powershell
-# Install
-rustup toolchain install nightly
-# Upgrade
-rustup update nightly
-```
-
-At the Cargo workspace root, replace the example path and set a directory-local override:
-
-```powershell
-Set-Location 'C:\path\to\cargo-workspace'
-rustup override set nightly
-rustup show active-toolchain
-```
+Repository development gates still pin their own nightly toolchain for reproducibility. That is
+separate from the toolchain selected by a user's Rust project.
 
 ## Official sources
 

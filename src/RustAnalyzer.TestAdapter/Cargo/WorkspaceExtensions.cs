@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using KS.RustAnalyzer.TestAdapter.Common;
+using Newtonsoft.Json.Linq;
 
 namespace KS.RustAnalyzer.TestAdapter.Cargo;
 
@@ -116,7 +117,15 @@ public static class WorkspaceExtensions
 
     public static PathEx GetTestContainerPath(this Workspace.Target @this, string profile)
     {
-        return @this.Parent.Parent.TargetDirectory.MakeProfilePath(profile) + (PathEx)$"{@this.Parent.Name}_{@this.TargetFileName.GetFileNameWithoutExtension()}{Constants.TestsContainerExtension2}";
+        var name = @this.TargetFileName.GetFileNameWithoutExtension();
+        var collision = @this.Parent.Targets.Count(target => target.CanHaveTests && target.TargetFileName.GetFileNameWithoutExtension() == name) > 1;
+        var suffix = collision ? "_" + @this.Kinds[0].ToString().ToLowerInvariant() : string.Empty;
+        return @this.Parent.Parent.TargetDirectory.MakeProfilePath(profile) + (PathEx)$"{@this.Parent.Name}_{name}{suffix}{Constants.TestsContainerExtension2}";
+    }
+
+    public static string GetTestTargetId(this Workspace.Target target)
+    {
+        return TestExecutableArtifact.Identity(target.Parent.Id, JObject.FromObject(target)["kind"].Values<string>(), target.Name, target.SourcePath);
     }
 
     public static PathEx GetDepsPath(this Workspace.Package @this, string profile)

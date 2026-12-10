@@ -9,7 +9,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/hello_world#0.1.0|bin|hello_world|<TestRoot>\\hello_world\\src\\main.rs"
     }
   }
 ]

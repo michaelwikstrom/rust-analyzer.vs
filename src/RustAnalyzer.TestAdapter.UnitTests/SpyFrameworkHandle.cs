@@ -22,6 +22,10 @@ public class SpyFrameworkHandle : IFrameworkHandle
 
     public ConcurrentQueue<(TestMessageLevel Level, string Message)> Messages { get; } = new();
 
+    public ConcurrentQueue<TestCase> Started { get; } = new();
+
+    public ConcurrentQueue<(TestCase Test, TestOutcome Outcome)> Ended { get; } = new();
+
     public bool EnableShutdownAfterTestRun { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
     public int LaunchProcessWithDebuggerAttached(string filePath, string workingDirectory, string arguments, IDictionary<string, string> environmentVariables)
@@ -36,7 +40,7 @@ public class SpyFrameworkHandle : IFrameworkHandle
 
     public void RecordEnd(TestCase testCase, TestOutcome outcome)
     {
-        throw new NotImplementedException();
+        Ended.Enqueue((testCase, outcome));
     }
 
     public void RecordResult(TestResult testResult)
@@ -46,7 +50,7 @@ public class SpyFrameworkHandle : IFrameworkHandle
 
     public void RecordStart(TestCase testCase)
     {
-        throw new NotImplementedException();
+        Started.Enqueue(testCase);
     }
 
     public void SendMessage(TestMessageLevel testMessageLevel, string message)

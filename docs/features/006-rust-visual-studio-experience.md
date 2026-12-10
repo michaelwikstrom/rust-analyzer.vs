@@ -35,8 +35,8 @@ Fork: https://github.com/michaelwikstrom/rust-analyzer.vs
 |------|-------|--------|
 | T1: Async before-save formatting and native Clippy diagnostics | S1 | Complete |
 | T2: Distinct fork identity, installed template and build-only CI | S2 | Complete |
-| T3: Stable Test Explorer, solution discovery and cancellation | S3 | Pending |
-| T4: Native Cargo/format commands and core editor/debug acceptance | S3 | Pending |
+| T3: Stable Test Explorer, solution discovery and cancellation | S3 | Done |
+| T4: Native Cargo/format commands and core editor/debug acceptance | S3 | In Progress |
 | T5: Validate migration, publish fork changes and document the first-release matrix | S3 | Pending |
 
 ## T1 design
@@ -82,6 +82,44 @@ Initialize rust-analyzer with `checkOnSave=true` and `check.command=clippy`; ver
 - Final native save/Clippy checks passed: buffer equals saved Unicode disk text, needless_return appears and clears, one fork server starts, and the Debug Console visibly retains output after exit code 0. Only the user's original VS session remains; its source hash is unchanged.
 - Actual user-profile migration, upstream-enabled coexistence, settings/Copilot preservation and rollback remain T5 acceptance work. Native runtime evidence is VS 18.14; no real VS17 host was available locally.
 
+## T3 design
+
+- Discover standard libtest tests with stable pretty listings, including a separate ignored listing and an explicit empty-suite summary. Keep Cargo compiler-artifact discovery and preserve existing FQNs, display names and executor URI.
+- Add raw Rust name and stable owning-target metadata. Resolve current executables from fresh Cargo artifacts; never broadcast a selected test across targets. Legacy ambiguous cases require rediscovery. Handle same-name targets and VSTest filters.
+- Run one exact test per process. Require matching single-test result plus exit status; zero tests cannot pass. Skip ignored tests by default and prevent extra arguments overriding exact selection.
+- Preserve default-ignored reasons by invoking the exact harness without include-ignored flags; the body remains unexecuted and the result is Skipped. Use the ordinary owned process path for this case even during Debug selection.
+- Use a fresh run-scoped cancellation source, including compilation, queued work and silent child processes. Cancel only owned work and allow the next run to succeed.
+- Preserve the ProcessRunner API with a private Windows launch seam: create suspended, assign a non-inheritable kill-on-close job, then resume. Restrict inherited standard handles, never resume an uncontained child, and observe root exit independently of pipe EOF. Verify immediate children, cancellation races, Unicode/environment, failure cleanup and an unrelated sentinel remaining alive.
+- Add a solution-event owner using real manifest roots and existing core metadata services; seed metadata, expand workspaces, watch relevant files, cancel stale generations, replace snapshots and detach on close. Do not fabricate IWorkspace.
+- Discover exact associated manifests before requesting shared Rust startup, then gate Cargo work on readiness. A Rust solution with no open Rust documents must discover tests; unrelated C# solutions must not request Rust startup. Recursive manifest search belongs only to explicitly selected Open Folder roots.
+- Treat debugger launch as a PID. Prevalidate selected tests, monitor actual completion, and never convert successful launch into a passed test. Preserve reliable locations or fall back honestly to the target source.
+- Debug standard tests with a unique libtest result logfile (supported but deprecated on stable 1.100.1). Require observed exit and exactly one matching completion record; missing/ambiguous evidence must not pass or trigger an automatic rerun.
+- Keep cancellation guarantees distinct: ProcessRunner owns its root and descendants before launch; the external debugger API supplies an already-launched PID, so cancellation covers the acquired root without guaranteed descendant containment. Verify Cancel/Stop Debugging, honest interrupted results and a successful subsequent run.
+- Verify two targets sharing a test name, selection/filtering, fail/ignore, silent cancellation then rerun, rediscovery and a test breakpoint in both solutions and Open Folder. Doctests/custom harnesses remain separate.
+
+## T3 verification
+
+- The final VS18 Release build passed without warnings or errors. The independent full gate passed 646 xUnit tests and matched all 18 standalone adapter outcomes, including expected failures and skips.
+- Native installed candidate: `0BAC391C85516CED30DCA0FD2175011459AE75DB397E3939E57123D7403E354B`, isolated `RustToolsT3` profile. C#-only cold startup stayed inert; no-document Rust solution discovered seven tests across two targets without manual Build.
+- Solution and Open Folder selection/filtering/run-all passed, including identical names in distinct targets; both modes rediscovered 7 to 8 to 7 tests after saves. Solution Debug reached a real breakpoint/local value and Continue produced the real pass. Stop Debugging aborted its test host without fabricating a pass; VS reports host-abort/crash wording for that action.
+- Open Folder Cancel terminated the exact silent test and owned child within 3.04 seconds, then a subsequent selected run passed. The solution cancellation and rerun also passed.
+- Both test-debug entry points disable Cargo incremental compilation for the Cargo build. Incremental rebuilds could retain old and current source checksums in the same PDB. In isolated VS18 Open Folder, successive edits to 315 and 316 stopped at `src/lib.rs:33`; the debugger read the current marker and Continue reported one passing test with source checksum enforcement enabled.
+- Build and refresh publish test settings atomically. The adapter resolves executables from one in-memory settings snapshot, and a debugger process termination failure interrupts the run and frees its execution slot.
+- A direct automated same-root folder-to-solution switch hit a closed VS test store. It is not established as a product defect; remaining checks use a fresh host and explicit close/idle/open transitions.
+
+## T4 design
+
+- Resolve explicit context-menu selections separately from Tools/toolbar commands, which prefer the active Rust editor. A stale Explorer selection must not override that editor. Query status cheaply; resolve settings per invocation and choose explicitly when multiple packages/targets remain.
+- Provide native Cargo build/clean/check/Clippy/test/run in solutions and Open Folder using asynchronous owned execution, without External Tools setup.
+- First probe standard Format Document on a genuine Cargo source. Add a handler only for a demonstrated gap; reuse snapshot-safe buffer formatting independently of Format on Save, preserving undo/caret and leaving the buffer dirty.
+- Project formatting must refuse affected dirty Rust buffers, including workspace/linked-source scope, and never save unrelated documents.
+- Verify debugger args/environment/cwd, stepping, locals and String/Vec display in both modes. Audit actual symbol/navigation/rename/reference/inlay gestures; advertised capabilities are insufficient evidence.
+- Correct the per-node execution-arguments description that still mentions obsolete JSON/nightly flags.
+
+## Publication
+
+T1 and T2 are committed locally. The initial public-fork branch push was rejected because the saved OAuth login lacks GitHub's workflow scope. Reauthorization is pending user approval; implementation continues locally without removing the reviewed CI changes.
+
 ## First-release acceptance matrix
 
 | Area | Target | Current evidence |
@@ -90,7 +128,7 @@ Initialize rust-analyzer with `checkOnSave=true` and `check.command=clippy`; ver
 | Core editor | Completion/imports, hover, signatures, definitions/references, rename, symbols, highlighting and hints | Completion and diagnostics previously verified; remaining gestures require audit |
 | Cargo | Open existing packages/workspaces, native build/clean/run/check/test commands, profiles/features/targets/toolchains | Existing implementation; verify actual solution and folder workflows without the manual External Tools configuration |
 | Project creation | Packaged console, library and workspace templates | All three created from installed VSIX; console/workspace first and edited F5 passed; library/workspace tests passed |
-| Tests | Stable standard-libtest discovery/run/filter/ignored/failure/cancel in Test Explorer | Nightly JSON dependency and ineffective cancellation identified; solution discovery absent |
+| Tests | Stable standard-libtest discovery/run/filter/ignored/failure/cancel in Test Explorer | Verified in VS18 solution and Open Folder, including edited-source test debugging and cancel/rerun |
 | Debugging | F5, breakpoints, stepping, locals/watches, args/env/cwd | Console breakpoint/continue previously verified; remaining native debug evidence pending |
 | Fork quality | Separate identity, preserved settings, one active client, rollback, build-only CI | Separate identity/settings and build-only CI implemented; isolated single-client native pass; actual user migration remains T5 |
 

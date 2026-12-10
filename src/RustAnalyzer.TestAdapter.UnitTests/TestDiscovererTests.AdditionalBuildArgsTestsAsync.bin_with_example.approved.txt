@@ -6,7 +6,41 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\bin_with_example\\target\\debug\\hello_world_hello_world.rusttests",
     "CodeFilePath": "<TestRoot>\\bin_with_example\\src\\main.rs",
-    "LineNumber": 34,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::test_requires_foo"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/bin_with_example#hello_world@0.1.0|bin|hello_world|<TestRoot>\\bin_with_example\\src\\main.rs"
+      }
+    ]
   }
 ]

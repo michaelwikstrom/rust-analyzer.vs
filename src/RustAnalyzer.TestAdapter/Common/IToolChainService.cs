@@ -43,6 +43,8 @@ public sealed class TestContainer
     public string Profile { get; set; }
 
     public PathEx[] TestExes { get; set; }
+
+    public string TargetId { get; set; }
 }
 
 public sealed class BuildTargetInfo

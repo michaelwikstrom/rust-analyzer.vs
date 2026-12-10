@@ -9,7 +9,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0|bin|bin1|<TestRoot>\\workspace_mixed\\src\\main.rs"
     }
   },
   {
@@ -22,7 +23,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0|bin|bin2|<TestRoot>\\workspace_mixed\\src\\main.rs"
     }
   },
   {
@@ -35,7 +37,36 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0|lib|main|<TestRoot>\\workspace_mixed\\src\\libx.rs"
+    }
+  },
+  {
+    "Item1": "<TestRoot>\\workspace_mixed\\target\\debug\\main_test1.rusttests",
+    "Item2": {
+      "ThisPath": "<TestRoot>\\workspace_mixed\\target\\debug\\main_test1.rusttests",
+      "Manifest": "<TestRoot>\\workspace_mixed\\Cargo.toml",
+      "TargetDir": "<TestRoot>\\workspace_mixed\\target",
+      "AdditionalTestDiscoveryArguments": "",
+      "AdditionalTestExecutionArguments": "",
+      "TestExecutionEnvironment": "",
+      "Profile": "dev",
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0|test|test1|<TestRoot>\\workspace_mixed\\src\\main.rs"
+    }
+  },
+  {
+    "Item1": "<TestRoot>\\workspace_mixed\\target\\debug\\main_test2.rusttests",
+    "Item2": {
+      "ThisPath": "<TestRoot>\\workspace_mixed\\target\\debug\\main_test2.rusttests",
+      "Manifest": "<TestRoot>\\workspace_mixed\\Cargo.toml",
+      "TargetDir": "<TestRoot>\\workspace_mixed\\target",
+      "AdditionalTestDiscoveryArguments": "",
+      "AdditionalTestExecutionArguments": "",
+      "TestExecutionEnvironment": "",
+      "Profile": "dev",
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed#main@0.1.0|test|test2|<TestRoot>\\workspace_mixed\\src\\main.rs"
     }
   },
   {
@@ -48,7 +79,8 @@
       "AdditionalTestExecutionArguments": "",
       "TestExecutionEnvironment": "",
       "Profile": "dev",
-      "TestExes": []
+      "TestExes": [],
+      "TargetId": "path+file:///<TestRoot>/workspace_mixed/shared#0.1.0|lib|shared|<TestRoot>\\workspace_mixed\\shared\\src\\lib.rs"
     }
   }
 ]

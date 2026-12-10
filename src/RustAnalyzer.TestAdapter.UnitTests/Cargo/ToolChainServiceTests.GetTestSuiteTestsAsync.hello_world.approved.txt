@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "container": {
       "ThisPath": "<TestRoot>\\hello_world\\target\\release\\hello_world_hello_world.rusttests",
@@ -10,9 +10,11 @@
       "Profile": "release",
       "TestExes": [
         "<TestRoot>\\hello_world\\target\\release\\build\\hello_world\\*\\out\\hello_world-*.exe"
-      ]
+      ],
+      "TargetId": "path+file:///<TestRoot>/hello_world#0.1.0|bin|hello_world|<TestRoot>\\hello_world\\src\\main.rs"
     },
     "exe": "<TestRoot>\\hello_world\\target\\release\\build\\hello_world\\*\\out\\hello_world-*.exe",
+    "TargetId": "path+file:///<TestRoot>/hello_world#0.1.0|bin|hello_world|<TestRoot>\\hello_world\\src\\main.rs",
     "tests": []
   }
 ]

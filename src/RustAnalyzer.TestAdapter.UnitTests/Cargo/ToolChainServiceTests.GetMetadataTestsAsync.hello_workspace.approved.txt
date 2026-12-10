@@ -6,6 +6,7 @@
     {
       "name": "main",
       "manifest_path": "<TestRoot>\\hello_workspace\\main\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/hello_workspace/main#0.1.0",
       "targets": [
         {
           "name": "main",
@@ -31,6 +32,7 @@
     {
       "name": "shared",
       "manifest_path": "<TestRoot>\\hello_workspace\\shared\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/hello_workspace/shared#0.1.0",
       "targets": [
         {
           "name": "shared",
@@ -56,6 +58,7 @@
     {
       "name": "shared2",
       "manifest_path": "<TestRoot>\\hello_workspace\\subfolder\\shared2\\Cargo.toml",
+      "id": "path+file:///<TestRoot>/hello_workspace/subfolder/shared2#0.1.0",
       "targets": [
         {
           "name": "shared2",
@@ -81,6 +84,7 @@
     {
       "name": "<root>",
       "manifest_path": "<TestRoot>\\hello_workspace\\Cargo.toml",
+      "id": null,
       "targets": [],
       "test_containers": [],
       "WorkspaceRoot": "<TestRoot>\\hello_workspace",

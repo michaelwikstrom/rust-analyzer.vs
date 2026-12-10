@@ -1,11 +1,24 @@
 [Passed] add_one.tests.fibonacci_test.case_1 
 [Passed] add_one.tests.fibonacci_test.case_2 
 [Failed] add_one.tests.fibonacci_test.case_3 
+running 1 test
+test tests::fibonacci_test::case_3 ... FAILED
+
+failures:
+
+---- tests::fibonacci_test::case_3 stdout ----
+
 thread 'tests::fibonacci_test::case_3' panicked at add_one\src\lib.rs:31:9:
 assertion `left == right` failed
   left: 1
  right: 2
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::fibonacci_test::case_3
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in <elapsed>s
 
 [Passed] add_one.tests.it_works 
 [NotExecuted] add_one.tests.it_works245 ignored for now!
@@ -15,27 +28,67 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 [Passed] add_one.tests.should_fail 
 [Passed] add_one.tests.should_success 
 [Failed] adder.tests.it_works_failing 
+running 1 test
+test tests::it_works_failing ... FAILED
+
+failures:
+
+---- tests::it_works_failing stdout ----
+
 thread 'tests::it_works_failing' panicked at adder\src\main.rs:34:9:
 assertion `left == right` failed
   left: 3
  right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::it_works_failing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in <elapsed>s
 
 [Passed] adder.tests.it_works_passing 
 [NotExecuted] adder.tests.it_works_skipped this is a test for ignore aka skip
 [Failed] adder.tests1.tests1.it_works_failing2 
+running 1 test
+test tests1::tests1::it_works_failing2 ... FAILED
+
+failures:
+
+---- tests1::tests1::it_works_failing2 stdout ----
+
 thread 'tests1::tests1::it_works_failing2' panicked at adder\src\tests1.rs:20:9:
 assertion `left == right` failed
   left: 3
  right: 6
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+
+failures:
+    tests1::tests1::it_works_failing2
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in <elapsed>s
+
 [Passed] adder.tests1.tests1.it_works_passing2 
 [NotExecuted] adder.tests1.tests1.it_works_skipped2 this is a test for ignore aka skip
 [Failed] integration_tests_2.integration_test_2 
+running 1 test
+test integration_test_2 ... FAILED
+
+failures:
+
+---- integration_test_2 stdout ----
+
 thread 'integration_test_2' panicked at add_one\tests\integration_tests_2.rs:3:5:
 assertion `left == right` failed
   left: 4
  right: 5
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    integration_test_2
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in <elapsed>s
 
 [Passed] integration_tests.integration_test_1 

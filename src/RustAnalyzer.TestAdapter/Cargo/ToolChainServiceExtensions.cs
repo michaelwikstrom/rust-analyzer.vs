@@ -160,6 +160,11 @@ public static class ToolchainServiceExtensions
 
     public static Task WriteTestContainerAsync(this PathEx @this, PathEx manifestPath, PathEx targetPath, string additionalTestDiscoveryArguments, string additionalTestExecutionArguments, string testExecutionEnvironment, string profile, PathEx[] testExes, CancellationToken ct)
     {
+        return @this.WriteTestContainerAsync(manifestPath, targetPath, additionalTestDiscoveryArguments, additionalTestExecutionArguments, testExecutionEnvironment, profile, testExes, ct, null);
+    }
+
+    public static Task WriteTestContainerAsync(this PathEx @this, PathEx manifestPath, PathEx targetPath, string additionalTestDiscoveryArguments, string additionalTestExecutionArguments, string testExecutionEnvironment, string profile, PathEx[] testExes, CancellationToken ct, string targetId)
+    {
         return @this.WriteAllTextAsync(
             JsonConvert.SerializeObject(
                 new TestContainer
@@ -172,6 +177,7 @@ public static class ToolchainServiceExtensions
                     TestExecutionEnvironment = testExecutionEnvironment,
                     Profile = profile,
                     TestExes = testExes,
+                    TargetId = targetId,
                 },
                 Formatting.Indented,
                 new PathExJsonConverter()),

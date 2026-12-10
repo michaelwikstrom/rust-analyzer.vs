@@ -438,8 +438,9 @@ The middleware uses the existing 17.12 SDK contract and keeps no document state.
 - Build/test preparation runs Cargo and consumes JSON compiler messages. Test executable discovery
   uses `compiler-artifact` records (`profile.test`, target kind, and `executable`) rather than
   human-readable path text, supporting Cargo's legacy `deps` and current build-directory layouts.
-- Rust test discovery builds test binaries, writes `.rusttests` containers, and invokes each binary
-  with nightly-only JSON test-listing options.
+- Rust test discovery reads per-target `.rusttests` settings, resolves fresh test binaries in memory, and lists
+  standard libtest cases using stable `--list --format pretty --color never`; a second ignored-only
+  listing identifies skipped cases. Empty suites require the standard zero-test summary.
 - Build, clean, clippy, format, rustup target/toolchain, and toolchain install/override operations run
   as child processes with redirected output.
 - Some rustup and remaining Cargo paths still parse human-readable output.
@@ -447,6 +448,33 @@ The middleware uses the existing 17.12 SDK contract and keeps no document state.
 VSTest loads `TestDiscoverer` and `TestExecutor` from the packaged adapter. Discovery reads generated
 `.rusttests` containers and exposes Rust tests as VSTest cases; execution runs selected test
 executables and translates their results back to VSTest.
+
+Cases retain their existing fully qualified names, display names and executor URI, with additive
+raw Rust name, ignored-state and owning Cargo target properties. Same-name targets receive distinct
+container sources. Execution rebuilds and resolves the stable target identity to a fresh compiler
+artifact, applies the VSTest filter and runs one exact case per process. Missing, ambiguous or zero-test
+results cannot pass. Ignored cases default to skipped; `--ignored` and `--include-ignored` opt in.
+Arguments that override selection or the result format are rejected. Stable listing provides the
+target source file but no test line numbers, so navigation currently opens that file without an exact line.
+
+The VS layer listens to real solution/project and Open Folder changes, seeds `MetadataService`,
+expands Cargo workspace members and publishes containers without requiring an extension-owned build.
+Build and refresh publish settings through the same atomic replacement path.
+A filesystem-only association probe requests the existing guarded Rust startup when Cargo manifests
+are present, so discovery does not require opening a Rust editor first. Normal solutions resolve
+exact manifests from project roots and represented Rust items; only explicitly opened folders use
+recursive superworkspace discovery. C#-only solution roots do not start Cargo or Rust prerequisites.
+A scoped Rust/manifest watcher refreshes snapshots; a generation token cancels old work and prevents
+late publication after close/switch. Existing folder profile and test settings are retained.
+
+Test debugging treats the launcher return value as a PID, observes process exit and requires a unique
+libtest `--logfile` result matching the selected raw name. This deprecated stable capability is checked
+through its result; missing or unsupported output is an explicit failure, never a successful launch.
+Debug cancellation owns the acquired root process handle; Visual Studio's already-running PID API
+cannot provide the prelaunch descendant containment used by normal execution. A termination error
+interrupts the run without waiting for the debuggee to exit. Both source and selected-case debug runs
+disable incremental compilation in the Cargo test build to avoid stale source checksums. Native Test Explorer
+acceptance on both hosts remains separate from the isolated stable-toolchain regression tests.
 
 ## Process and threading boundaries
 
@@ -457,6 +485,11 @@ executables and translates their results back to VSTest.
 - Workspace and test discovery can fan out work across packages, containers, or executables.
 - Fire-and-forget tasks consume faults. Named owners report unexpected failures through their
   existing diagnostic route.
+
+`ProcessRunner` creates Windows children suspended, assigns a private kill-on-close job, then resumes
+them. Only its three redirected standard handles are inherited. Root exit is observed independently
+of pipe EOF; cancellation, disposal and output-consumer failures terminate the owned job, including
+silent descendants retaining pipe handles. Failed containment never resumes a child.
 
 No long-running repository service exists. F5 on the `RustAnalyzer` project launches a Visual Studio
 experimental instance with the VSIX deployed.

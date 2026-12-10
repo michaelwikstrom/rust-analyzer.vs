@@ -114,7 +114,7 @@ public sealed class TestContainerLoggingTests
                 this,
                 EventArgs.Empty);
 
-            updates.Should().Be(4);
+            updates.Should().Be(5);
             workspaceService.Object.OnActiveWorkspaceChanged
                 .AsyncInvocations.Should().ContainSingle();
             metadata.VerifyAdd(
@@ -156,7 +156,7 @@ public sealed class TestContainerLoggingTests
             postDisposeSnapshot.Discoverer.Should().BeSameAs(discoverer);
 
             var entries = provider.Recorder.Entries.ToArray();
-            entries.Should().HaveCount(18);
+            entries.Should().HaveCount(17);
             entries.Select(entry => entry.Category)
                 .Distinct()
                 .Should()
@@ -244,17 +244,7 @@ public sealed class TestContainerLoggingTests
             updated.Should().OnlyContain(entry =>
                 entry.Properties["TestContainerPath"].Equals(
                     testContainerPath));
-            var addFailed = AssertContract(
-                entries,
-                typeof(TestContainerDiscoverer),
-                new EventId(6, "TestContainerAddFailed"),
-                LogLevel.Error,
-                "TCD: Failed to add '{TestContainerPath}'")
-                .Should()
-                .ContainSingle()
-                .Which;
-            addFailed.Properties["TestContainerPath"].Should().Be(
-                testContainerPath);
+            entries.Should().NotContain(entry => entry.EventId.Name == "TestContainerAddFailed");
             var removeFailed = AssertContract(
                 entries,
                 typeof(TestContainerDiscoverer),

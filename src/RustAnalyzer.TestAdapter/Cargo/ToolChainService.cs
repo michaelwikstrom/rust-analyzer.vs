@@ -97,7 +97,7 @@ public sealed class ToolchainService : IToolchainService
             var testContainers = w.Packages.SelectMany(p => p.GetTestContainers(bti.Profile));
             w.TargetDirectory.MakeProfilePath(bti.Profile).CleanTestContainers(testContainers.Select(x => x.Container));
             var tasks = testContainers
-                .Select(x => x.Container.WriteTestContainerAsync(x.Target.Parent.ManifestPath, w.TargetDirectory, bti.AdditionalTestDiscoveryArguments, bti.AdditionalTestExecutionArguments, bti.TestExecutionEnvironment, bti.Profile, Array.Empty<PathEx>(), ct));
+                .Select(x => x.Container.WriteTestContainerAsync(x.Target.Parent.ManifestPath, w.TargetDirectory, bti.AdditionalTestDiscoveryArguments, bti.AdditionalTestExecutionArguments, bti.TestExecutionEnvironment, bti.Profile, Array.Empty<PathEx>(), ct, x.Target.GetTestTargetId()));
             await Task.WhenAll(tasks);
         }
 
@@ -152,7 +152,7 @@ public sealed class ToolchainService : IToolchainService
             using var proc = await ProcessRunner.RunWithLogging(
                 cargoFullPath,
                 new[] { "metadata", "--no-deps", "--format-version", "1", "--manifest-path", manifestPath, "--offline" },
-                cargoFullPath.GetDirectoryName(),
+                manifestPath.GetDirectoryName(),
                 ImmutableDictionary<string, string>.Empty,
                 ct,
                 _processLogger);
@@ -170,14 +170,22 @@ public sealed class ToolchainService : IToolchainService
         }
     }
 
-    public async Task<IEnumerable<Task<TestSuiteInfo>>> GetTestSuiteInfoAsync(PathEx testContainerPath, string profile, CancellationToken ct)
+    public Task<IEnumerable<Task<TestSuiteInfo>>> GetTestSuiteInfoAsync(PathEx testContainerPath, string profile, CancellationToken ct)
+        => GetTestSuiteInfoAsync(testContainerPath, profile, ct, forDebugging: false);
+
+    public async Task<IEnumerable<Task<TestSuiteInfo>>> GetTestSuiteInfoAsync(PathEx testContainerPath, string profile, CancellationToken ct, bool forDebugging)
+    {
+        var container = await testContainerPath.ReadTestContainerAsync(ct);
+        return await GetTestSuiteInfoAsync(container, profile, ct, forDebugging);
+    }
+
+    public async Task<IEnumerable<Task<TestSuiteInfo>>> GetTestSuiteInfoAsync(TestContainer tc, string profile, CancellationToken ct, bool forDebugging)
     {
         var cargoFullPath = GetCargoExePath();
-        var tc = await testContainerPath.ReadTestContainerAsync(ct);
         _logger.LogInformation(
             new EventId(3, "TestSuiteDiscoveryStarted"),
             "GetTestSuiteInfoAsync: Finding tests for {TestContainerPath}",
-            testContainerPath);
+            tc.ThisPath);
 
         try
         {
@@ -197,20 +205,25 @@ public sealed class ToolchainService : IToolchainService
                 .Concat(tc.AdditionalTestDiscoveryArguments.FromNullSeparatedArray())
                 .ToArray();
 
+            // Incremental PDBs can retain source checksums from earlier revisions.
+            var buildEnvironment = forDebugging
+                ? ImmutableDictionary<string, string>.Empty.Add("CARGO_INCREMENTAL", "0")
+                : ImmutableDictionary<string, string>.Empty;
             using var proc = await ProcessRunner.RunWithLogging(
                 cargoFullPath,
                 args,
                 workingDir,
-                ImmutableDictionary<string, string>.Empty,
+                buildEnvironment,
                 ct,
                 _processLogger);
 
-            var testExes = BuildJsonOutputParser.ParseTestExecutables(proc.StandardOutputLines)
-                .Distinct()
-                .OrderBy(exe => (string)exe.GetFileName(), StringComparer.OrdinalIgnoreCase)
-                .ThenBy(exe => (string)exe, StringComparer.OrdinalIgnoreCase)
+            var artifacts = TestExecutableArtifact.Parse(proc.StandardOutputLines)
+                .Where(artifact => tc.TargetId == null || artifact.TargetId == tc.TargetId)
+                .GroupBy(artifact => artifact.TargetId)
+                .Select(group => group.Single())
+                .OrderBy(artifact => (string)artifact.Executable.GetFileName(), StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            if (testExes.Length == 0)
+            if (artifacts.Length == 0)
             {
                 var e = new InvalidOperationException(string.Format("Cargo produced no structured test executable artifacts. Command line '{0}'. Exit code: {1}", proc.Arguments, proc.ExitCode));
                 _logger.LogError(
@@ -222,18 +235,8 @@ public sealed class ToolchainService : IToolchainService
                 throw e;
             }
 
-            tc.TestExes = testExes;
-            await testContainerPath.WriteTestContainerAsync(tc.Manifest, tc.TargetDir, tc.AdditionalTestDiscoveryArguments, tc.AdditionalTestExecutionArguments, tc.TestExecutionEnvironment, profile, tc.TestExes, ct);
-
-            if (!tc.TestExes.Any())
-            {
-                _logger.LogError(
-                    new EventId(7, "TestExecutablesMissing"),
-                    "GetTestSuiteInfoAsync: Something is not right. No test executables found in '{TestContainerPath}'.",
-                    tc.ThisPath);
-            }
-
-            return tc.TestExes.Select(async exe => await GetTestSuiteInfoFromOneTestExeAsync(tc, exe, ct));
+            tc.TestExes = artifacts.Select(artifact => artifact.Executable).ToArray();
+            return artifacts.Select(async artifact => await GetTestSuiteInfoFromOneTestExeAsync(tc, artifact, ct));
         }
         catch (Exception e)
         {
@@ -248,48 +251,41 @@ public sealed class ToolchainService : IToolchainService
 
     private BuildMessage[] OutputPreprocessorForCargoToolsWithoutJsonOutput(string msg) => new[] { new StringBuildMessage { Message = msg } };
 
-    private async Task<TestSuiteInfo> GetTestSuiteInfoFromOneTestExeAsync(TestContainer container, PathEx testExePath, CancellationToken ct)
+    private async Task<TestSuiteInfo> GetTestSuiteInfoFromOneTestExeAsync(TestContainer container, TestExecutableArtifact artifact, CancellationToken ct)
     {
-        var workspaceRoot = container.TargetDir.GetDirectoryName();
+        var workspaceRoot = container.Manifest.GetDirectoryName();
         using var proc = await ProcessRunner.RunWithLogging(
-            workspaceRoot + testExePath,
-            new[] { "--list", "--format", "json", "-Zunstable-options" },
+            artifact.Executable,
+            new[] { "--list", "--format", "pretty", "--color", "never" },
             workspaceRoot,
             ImmutableDictionary<string, string>.Empty,
             ct,
             _processLogger);
 
-        var tests = Enumerable.Empty<TestSuiteInfo.TestInfo>();
-        if (!proc.StandardOutputLines.FirstOrDefault()?.Trim()?.StartsWith("{") ?? false)
+        var names = LibtestProtocol.ParseListing(proc.StandardOutputLines);
+        using var ignored = await ProcessRunner.RunWithLogging(
+            artifact.Executable,
+            new[] { "--list", "--ignored", "--format", "pretty", "--color", "never" },
+            workspaceRoot,
+            ImmutableDictionary<string, string>.Empty,
+            ct,
+            _processLogger);
+        var ignoredNames = new HashSet<string>(LibtestProtocol.ParseListing(ignored.StandardOutputLines), StringComparer.Ordinal);
+        var tests = names.Select(name => new TestSuiteInfo.TestInfo
         {
-            _logger.LogError(
-                new EventId(9, "NightlyToolchainRequired"),
-                "{ExtensionName} requires nightly toolchain. Please install the nightly toolchain following instructions in https://rust-lang.github.io/rustup/concepts/channels.html. Details: Fix for https://github.com/rust-lang/rust/issues/49359 is required to support unit testing experience. The RFC process is currently underway. Till then the fix is available only in nightly toolchain.",
-                Vsix.Name);
-        }
-        else
-        {
-            tests = proc.StandardOutputLines
-                .Skip(1)
-                .Take(proc.StandardOutputLines.Count() - 2)
-                .Select(l => DeserializeTest(workspaceRoot, l))
-                .OrderBy(x => x.FQN).ThenBy(x => x.StartLine);
-        }
+            FQN = name,
+            Type = TestType.Test,
+            Skipped = ignoredNames.Contains(name),
+            SourcePath = artifact.Source,
+        });
 
         return new TestSuiteInfo
         {
             Container = container,
-            Exe = testExePath,
+            Exe = artifact.Executable,
+            TargetId = artifact.TargetId,
             Tests = new Collection<TestSuiteInfo.TestInfo>(tests.ToList()),
         };
-    }
-
-    private static TestSuiteInfo.TestInfo DeserializeTest(PathEx workspaceRoot, string serializedVal)
-    {
-        var test = JsonConvert.DeserializeObject<TestSuiteInfo.TestInfo>(serializedVal);
-        test.SourcePath = workspaceRoot + test.SourcePath;
-
-        return test;
     }
 
     private static Workspace AddRootPackageIfNecessary(Workspace w, PathEx manifestPath)

@@ -95,6 +95,10 @@ $obtainedLines = @($resultNodes |
       $message,
       "(?m)^(thread '[^']+') \(\d+\) panicked at ",
       '$1 panicked at ')
+    $message = [regex]::Replace(
+      $message,
+      '(?m)^(test result: (?:ok|FAILED)\. \d+ passed; \d+ failed; \d+ ignored; \d+ measured; \d+ filtered out; finished in )\d+\.\d+s(?=\r?$)',
+      '${1}<elapsed>s')
     "[$($_.GetAttribute("outcome"))] $($_.GetAttribute("testName")) $message"
   })
 [System.IO.File]::WriteAllLines($obtainedFile, [string[]] $obtainedLines)

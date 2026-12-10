@@ -6,8 +6,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 32,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::fibonacci_test::case_1"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "2a4db758-57e7-6f77-aafc-942b108f6e2f",
@@ -16,8 +50,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 32,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::fibonacci_test::case_2"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "d78bc0e1-7d95-caff-4ad7-a3f039bb4bcc",
@@ -26,8 +94,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 32,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::fibonacci_test::case_3"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "76730596-697e-fd43-cf41-d4c3e5549e99",
@@ -36,8 +138,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 17,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::it_works"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "de0ea079-0e84-c1e8-3dcf-f97ea1311648",
@@ -46,8 +182,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 24,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": true
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::it_works245_ignored"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "40bf974a-b1ba-ae40-cb77-25554d0f1899",
@@ -56,8 +226,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 66,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::long_running_test"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "4d549d49-dd0d-f98e-78b0-7b8169955641",
@@ -66,8 +270,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 51,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::multiplication_tests::when_both_operands_are_negative"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "c6b68734-9a99-3571-c3fe-b18c48181838",
@@ -76,8 +314,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 51,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::multiplication_tests::when_both_operands_are_positive"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "6a346c0c-ab11-91b9-7ecf-e0f2fc023470",
@@ -86,8 +358,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 51,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::multiplication_tests::when_operands_are_swapped"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "70a9d62a-e708-e050-b463-6803c6408f01",
@@ -96,8 +402,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 61,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::mytest"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "12be2792-6f7a-d121-9cc5-86e8221677d1",
@@ -106,8 +446,42 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 47,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::should_fail"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   },
   {
     "Id": "1929472f-5da4-283e-d2d6-9dc3ff336be3",
@@ -116,17 +490,41 @@
     "ExecutorUri": "executor://RustTestExecutor/v1",
     "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
     "CodeFilePath": "<TestRoot>\\hello_library\\src\\lib.rs",
-    "LineNumber": 42,
-    "Properties": []
-  },
-  {
-    "Id": "6d251830-b822-840b-1c4d-7b80f05e7f83",
-    "FullyQualifiedName": "int_tests.tests.int_test_1",
-    "DisplayName": "int_test_1",
-    "ExecutorUri": "executor://RustTestExecutor/v1",
-    "Source": "<TestRoot>\\hello_library\\target\\debug\\hello_lib_libhello_lib.rusttests",
-    "CodeFilePath": "<TestRoot>\\hello_library\\tests\\int_tests.rs",
-    "LineNumber": 4,
-    "Properties": []
+    "LineNumber": 0,
+    "Properties": [
+      {
+        "Key": {
+          "Id": "RustTools.Ignored",
+          "Label": "Ignored",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.Boolean"
+        },
+        "Value": false
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TestName",
+          "Label": "Rust test name",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "tests::should_success"
+      },
+      {
+        "Key": {
+          "Id": "RustTools.TargetIdentity",
+          "Label": "Rust target",
+          "Category": "",
+          "Description": "",
+          "Attributes": 0,
+          "ValueType": "System.String"
+        },
+        "Value": "path+file:///<TestRoot>/hello_library#hello_lib@0.1.0|lib|hello_lib|<TestRoot>\\hello_library\\src\\lib.rs"
+      }
+    ]
   }
 ]
