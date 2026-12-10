@@ -37,7 +37,7 @@ Fork: https://github.com/michaelwikstrom/rust-analyzer.vs
 | T2: Distinct fork identity, installed template and build-only CI | S2 | Complete |
 | T3: Stable Test Explorer, solution discovery and cancellation | S3 | Done |
 | T4: Native Cargo/format commands and core editor/debug acceptance | S3 | Done |
-| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | In Progress |
+| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | Local acceptance complete; publication pending |
 
 ## T1 design
 
@@ -133,7 +133,13 @@ Initialize rust-analyzer with `checkOnSave=true` and `check.command=clippy`; ver
 
 ## Publication
 
-T1 and T2 are committed locally. The initial public-fork branch push was rejected because the saved OAuth login lacks GitHub's workflow scope. Reauthorization is pending user approval; implementation continues locally without removing the reviewed CI changes.
+T1 through T4 are committed locally. The initial public-fork branch push was rejected because the saved OAuth login lacks GitHub's workflow scope. The local VSIX and guide are ready. Publishing the branch requires GitHub reauthorization with that scope.
+
+## T5 migration and rollback
+
+- Installed VSIX `1832E3B7F741C4F2027CBB054A317688473E9AD92AF2D7D44E218CB867057B16` into the default VS18 profile. Both enabled extensions initially yielded one upstream server. After disabling the original through Extension Manager, Visual Studio reported an out-of-date component cache. Renaming the affected `ComponentModelCache` with Visual Studio closed allowed a clean rebuild and one fork server on restart.
+- `hello_rust` built and ran under F5 with exit code 0. The source, manifest, project and debugger settings file matched baseline hashes. New Project listed Rust Console, Rust Library and Rust Workspace from the fork.
+- Rollback disabled the fork and re-enabled upstream. One upstream server started after restart. The fork was re-enabled and upstream disabled again, restoring one fork server. Copilot remained visible and signed out. Signed-in AI behavior was outside the local check.
 
 ## First-release acceptance matrix
 
@@ -145,6 +151,6 @@ T1 and T2 are committed locally. The initial public-fork branch push was rejecte
 | Project creation | Packaged console, library and workspace templates | All three created from installed VSIX; console/workspace first and edited F5 passed; library/workspace tests passed |
 | Tests | Stable standard-libtest discovery/run/filter/ignored/failure/cancel in Test Explorer | Verified in VS18 solution and Open Folder, including edited-source test debugging and cancel/rerun |
 | Debugging | F5, breakpoints, stepping, locals/watches, args/env/cwd | Solution and Open Folder F5 and Rust locals verified; solution args/env and Open Folder working directory verified. Full option parity across modes remains unverified |
-| Fork quality | Separate identity, preserved settings, one active client, rollback, build-only CI | Separate identity/settings and build-only CI implemented; isolated single-client native pass; actual user migration remains T5 |
+| Fork quality | Separate identity, preserved settings, one active client, rollback, build-only CI | Default-profile migration and rollback verified with one client, preserved project files and Copilot sign-in state; build-only CI committed locally |
 
 Doctests, custom test harnesses, Hot Reload/Edit-and-Continue, live unit testing, profilers, remote deployment and mobile/web SDK workflows require separate evidence and are not implied by this release.

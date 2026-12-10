@@ -6,6 +6,9 @@ One Windows amd64 VSIX targets Visual Studio 2022 17.12+ and Visual Studio 2026 
 
 ## Install and migrate
 
+See the [user guide](docs/user-guide.md) for local installation in Visual Studio 2026 Insiders,
+creating and running Rust projects, and switching between extensions.
+
 Build the repository with `.github/scripts/Invoke-Build.ps1` and install the canonical
 `_built/projects/RustAnalyzer/RustAnalyzer.vsix`, or download that artifact from a successful
 [fork build](https://github.com/michaelwikstrom/rust-analyzer.vs/actions/workflows/cdp.yml).
@@ -20,7 +23,7 @@ and other upstream settings are not copied; existing fork preferences are preser
 
 Install **Desktop development with C++** for the bundled native project/debugger integration, and
 Rust through `rustup`, with a default MSVC toolchain, `rustfmt`, and `clippy`. Rustup must be on the
-Visual Studio process `PATH`. Nightly is optional and used by Test Explorer. See
+Visual Studio process `PATH`. Test Explorer supports stable Rust tests. See
 [Prerequisites](PREREQUISITES.md) for setup and verification.
 
 ## Rust projects and editing
