@@ -37,7 +37,7 @@ Fork: https://github.com/michaelwikstrom/rust-analyzer.vs
 | T2: Distinct fork identity, installed template and build-only CI | S2 | Complete |
 | T3: Stable Test Explorer, solution discovery and cancellation | S3 | Done |
 | T4: Native Cargo/format commands and core editor/debug acceptance | S3 | Done |
-| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | Local acceptance complete; publication pending |
+| T5: Validate migration, publish fork changes and document the first-release matrix | S3 | Done |
 
 ## T1 design
 
@@ -133,7 +133,7 @@ Initialize rust-analyzer with `checkOnSave=true` and `check.command=clippy`; ver
 
 ## Publication
 
-T1 through T4 are committed locally. The initial public-fork branch push was rejected because the saved OAuth login lacks GitHub's workflow scope. The local VSIX and guide are ready. Publishing the branch requires GitHub reauthorization with that scope.
+The core branch is published on the [public fork](https://github.com/michaelwikstrom/rust-analyzer.vs/tree/vibe/006-rust-visual-studio-experience). The [user guide](../user-guide.md) covers the local VSIX, migration, and rollback.
 
 ## T5 migration and rollback
 
